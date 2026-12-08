@@ -151,9 +151,8 @@ class TrainerCard:
 
     def gain_xp(self, tier, allow_to_choose_move=False):
         """Add XP based on defeated Pokémon's tier."""
+        # allow_to_choose_move is kept for callers but no longer halves XP.
         xp_gained = POKEMON_TIERS.get(tier.lower(), 0)
-        if allow_to_choose_move is True:
-            xp_gained = xp_gained * 0.5
         self.xp += xp_gained
         print(f"Gained {xp_gained} XP from defeating a {tier} Pokémon!")
         self.check_level_up()

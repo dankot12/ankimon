@@ -861,13 +861,10 @@ if database_complete:
 
 def kill_pokemon():
     try:
-        trainer_card.gain_xp(enemy_pokemon.tier, settings_obj.get("controls.allow_to_choose_moves", False))
-        
-        # Calculate experience based on whether moves are chosen manually
-        if settings_obj.get("controls.allow_to_choose_moves", False):
-            exp = calc_experience(main_pokemon.base_experience, enemy_pokemon.level) * 0.5
-        else:
-            exp = calc_experience(main_pokemon.base_experience, enemy_pokemon.level)
+        # Full XP in both battle modes: in Command Battle every move is still
+        # fired by answering a flashcard, so choosing moves is not a shortcut.
+        trainer_card.gain_xp(enemy_pokemon.tier)
+        exp = calc_experience(main_pokemon.base_experience, enemy_pokemon.level)
         
         # Ensure exp is at least 1 and round up if it's a decimal
         if exp < 1:
@@ -1504,6 +1501,8 @@ def new_pokemon():
             'shiny': shiny
         }
         enemy_pokemon.update_stats(**pokemon_data)
+        battle_engine.reset_for_new_encounter(enemy_pokemon)
+        battle_engine.reset_for_new_encounter(main_pokemon)
         ankimon_tracker_obj.randomize_battle_scene()
         max_hp = enemy_pokemon.calculate_max_hp()
         enemy_pokemon.current_hp = max_hp
@@ -1703,10 +1702,6 @@ def on_review_card(*args):
                 main_pokemon.level,
                 {"name": main_pokemon.name, "id": main_pokemon.id, "level": main_pokemon.level},
             )
-        battle_status = enemy_pokemon.battle_status
-        multiplier = ankimon_tracker_obj.multiplier
-        mainpokemon_type = main_pokemon.type
-        mainpokemon_name = main_pokemon.name
 
         global battle_sounds
         global achievements
@@ -1754,217 +1749,74 @@ def on_review_card(*args):
         if ankimon_tracker_obj.cards_battle_round >= int(settings_obj.get("battle.cards_per_round", 2)):
             ankimon_tracker_obj.cards_battle_round = 0
             ankimon_tracker_obj.attack_counter = 0
-            slp_counter = ankimon_tracker_obj.slp_counter
             ankimon_tracker_obj.pokemon_encouter += 1
-            multiplier = int(ankimon_tracker_obj.multiplier)
-            msg = ""
-            msg += f"{multiplier}x {translator.translate('multiplier')}"
-            #failed card = enemy attack
-            if (ankimon_tracker_obj.pokemon_encouter > 0 and enemy_pokemon.hp > 0
-                    and (dmg_in_reviewer is True or trainer_battle_active)
-                    and multiplier < 1):
-                msg += " \n "
-                try:
-                    max_attempts = 3  # Set the maximum number of attempts
-                    for _ in range(max_attempts):
-                        rand_enemy_atk = random.choice(enemy_pokemon.attacks)
-                        enemy_move = find_details_move(rand_enemy_atk)
-                        
-                        if enemy_move is not None:
-                            break  # Exit the loop if a valid enemy_move is found
-                    msg += translator.translate("pokemon_chose_attack", pokemon_name=enemy_pokemon.name.capitalize(), pokemon_attack=rand_enemy_atk.capitalize())
-                    e_move_category = enemy_move.get("category")
-                    e_move_acc = enemy_move.get("accuracy")
-                    if e_move_acc is True:
-                        e_move_acc = 100
-                    elif e_move_acc != 0:
-                        e_move_acc = 100 / e_move_acc
-                    if random.random() > e_move_acc:
-                        msg += "\n" + translator.translate("move_has_missed")
-                    else:
-                        if e_move_category == "Status":
-                            color = "#F7DC6F"
-                            msg, battle_status, slp_counter = battle_engine.resolve_status_move(
-                                rand_enemy_atk, enemy_pokemon.stats, main_pokemon.stats,
-                                enemy_pokemon.name, main_pokemon.name, msg, battle_status, slp_counter)
-                        elif e_move_category == "Physical" or e_move_category == "Special":
-                            critRatio = enemy_move.get("critRatio", 1)
-                            if e_move_category == "Physical":
-                                color = "#F0B27A"
-                            elif e_move_category == "Special":
-                                color = "#D2B4DE"
-                            if enemy_move["basePower"] == 0:
-                                enemy_dmg = bP_none_moves(enemy_move)
-                                main_pokemon.hp -= int(enemy_dmg)
-                                if enemy_dmg == 0:
-                                    msg += "\n" + translator.translate("move_has_missed")
-                            else:
-                                if e_move_category == "Special":
-                                    def_stat = main_pokemon.stats["spd"]
-                                    atk_stat = enemy_pokemon.stats["spa"]
-                                elif e_move_category == "Physical":
-                                    def_stat = main_pokemon.stats["def"]
-                                    atk_stat = enemy_pokemon.stats["atk"]
-                                enemy_dmg = int(calc_atk_dmg(enemy_pokemon.level ,(multiplier * 2),enemy_move["basePower"], atk_stat, def_stat, enemy_pokemon.type, enemy_move["type"],mainpokemon_type, critRatio))
-                                if enemy_dmg == 0:
-                                    enemy_dmg = 1
-                                main_pokemon.hp -= enemy_dmg
-                                if enemy_dmg > 0:
-                                    reviewer_obj.myseconds = settings_obj.compute_special_variable("animate_time")
-                                    if multiplier < 1:
-                                        play_effect_sound("HurtNormal")
-                                else:
-                                    reviewer_obj.myseconds = 0
-                                msg += translator.translate("dmg_dealt", dmg=enemy_dmg, pokemon_name=main_pokemon.name.capitalize())
-                except Exception as e:
-                    logger.log_and_showinfo("error", f"Enemy attack resolution failed, falling back to a generic attack: {e}")
-                    enemy_dmg = 0
-                    rand_enemy_atk = random.choice(enemy_pokemon.attacks)
-                    enemy_move = find_details_move(rand_enemy_atk)
-                    e_move_category = enemy_move.get("category")
-                    critRatio = enemy_move.get("critRatio", 1)
-                    if e_move_category == "Status":
-                            color = "#F7DC6F"
-                            msg, battle_status, slp_counter = battle_engine.resolve_status_move(
-                                rand_enemy_atk, enemy_pokemon.stats, main_pokemon.stats,
-                                enemy_pokemon.name, main_pokemon.name, msg, battle_status, slp_counter)
-                    elif e_move_category == "Physical" or e_move_category == "Special":
-                        if e_move_category == "Special":
-                            def_stat = main_pokemon.stats["spd"]
-                            atk_stat = enemy_pokemon.stats["spa"]
-                        elif e_move_category == "Physical":
-                            def_stat = main_pokemon.stats["def"]
-                            atk_stat = enemy_pokemon.stats["atk"]                        
-                        enemy_dmg = int(calc_atk_dmg(enemy_pokemon.level,(multiplier * 2),random.randint(60, 100), atk_stat, def_stat, enemy_pokemon.type, "Normal", mainpokemon_type, critRatio))
-                        if enemy_dmg == 0:
-                            enemy_dmg = 1
-                        main_pokemon.hp -= enemy_dmg
-                    if enemy_dmg > 0:
-                        reviewer_obj.myseconds = settings_obj.compute_special_variable("animate_time")
-                        if multiplier < 1:
-                            play_effect_sound("HurtNormal")
-                    else:
-                        reviewer_obj.myseconds = 0
-                        msg += translator.translate("dmg_dealt", dmg=enemy_dmg, pokemon_name=main_pokemon.name.capitalize())
-    
-            # if enemy pokemon hp < 0 - attack enemy pokemon
-            if ankimon_tracker_obj.pokemon_encouter > 0 and main_pokemon.hp > 0 and enemy_pokemon.hp > 0:
-                dmg = 0
-                random_attack = random.choice(main_pokemon.attacks)
-                if settings_obj.get("controls.allow_to_choose_moves", False) == True:
-                    dialog = MoveSelectionDialog(main_pokemon.attacks)
-                    if dialog.exec() == QDialog.DialogCode.Accepted:
-                        if dialog.selected_move:
-                            random_attack = dialog.selected_move
-                msg += "\n"
-                msg += translator.translate("pokemon_chose_attack", pokemon_name=main_pokemon.name.capitalize(), pokemon_attack=random_attack.capitalize())
-                move = find_details_move(random_attack)
-                category = move.get("category")
-                acc = move.get("accuracy")
-                if battle_status != "fighting":
-                    msg, acc, battle_status, enemy_pokemon.stats = battle_engine.resolve_status_effect(enemy_pokemon, move, slp_counter, msg, acc)
-                if acc is True:
-                    acc = 100
-                if acc != 0:
-                    calc_acc = 100 / acc
+            correct = not ankimon_tracker_obj.round_had_again
+            ankimon_tracker_obj.round_had_again = False
+            if (ankimon_tracker_obj.pokemon_encouter > 0 and main_pokemon.hp > 0
+                    and enemy_pokemon.hp > 0 and main_pokemon.attacks):
+                battle_mode = battle_engine.get_battle_mode(settings_obj)
+                player_move = random.choice(main_pokemon.attacks)
+                if battle_mode == "command" and ankimon_tracker_obj.chosen_move in main_pokemon.attacks:
+                    player_move = ankimon_tracker_obj.chosen_move
+                enemy_move = random.choice(enemy_pokemon.attacks) if enemy_pokemon.attacks else None
+                turn = battle_engine.resolve_turn(
+                    main_pokemon, enemy_pokemon, player_move, enemy_move,
+                    correct=correct,
+                    focus=ankimon_tracker_obj.focus,
+                    translate=translator.translate,
+                    enemy_attacks=(dmg_in_reviewer is True or trainer_battle_active),
+                )
+                ankimon_tracker_obj.focus -= turn.focus_used
+                dmg = turn.player_damage
+                focus_now = min(ankimon_tracker_obj.focus, battle_engine.FOCUS_FOR_DOUBLE)
+                focus_bar = "Focus " + "\u25cf" * focus_now + "\u25cb" * (battle_engine.FOCUS_FOR_DOUBLE - focus_now)
+                msg = turn.text + "\n" + focus_bar
+                if not correct:
+                    color = "#E12939"
+                elif turn.focus_used:
+                    color = "#F7DC6F"
+                elif any(a.move.get("category") == "Special" for a in turn.player_attacks):
+                    color = "#D2B4DE"
                 else:
-                    calc_acc = 0
-                if battle_status == "slp":
-                    calc_acc = 0
-                    msg += "\n" + translator.translate("pokemon_asleep", pokemon_name=enemy_pokemon.name.capitalize())
-                    #slp_counter -= 1
-                elif battle_status == "par":
-                    msg += "\n" + translator.translate("pokemon_is_paralyzed", pokemon_name=enemy_pokemon.name.capitalize())
-                    missing_chance = 1 / 4
-                    random_number = random.random()
-                    if random_number < missing_chance:
-                        acc = 0
-                if random.random() > calc_acc:
-                    msg += "\n" + translator.translate("move_has_missed")
-                else:
-                    if category == "Status":
-                        color = "#F7DC6F"
-                        msg, battle_status, slp_counter = battle_engine.resolve_status_move(
-                            random_attack, main_pokemon.stats, enemy_pokemon.stats,
-                            main_pokemon.name, enemy_pokemon.name, msg, battle_status, slp_counter)
-                    elif category == "Physical" or category == "Special":
-                        critRatio = move.get("critRatio", 1)
-                        try:
-                            if category == "Physical":
-                                color = "#F0B27A"
-                            elif category == "Special":
-                                color = "#D2B4DE"
-                            if move["basePower"] == 0:
-                                dmg = bP_none_moves(move)
-                                enemy_pokemon.hp -= dmg
-                                if dmg == 0:
-                                    msg += "\n" + translator.translate("move_has_missed")
-                                    #dmg = 1
-                            else:
-                                if category == "Special":
-                                    def_stat = enemy_pokemon.stats["spd"]
-                                    atk_stat = main_pokemon.stats["spa"]
-                                elif category == "Physical":
-                                    def_stat = enemy_pokemon.stats["def"]
-                                    atk_stat = main_pokemon.stats["atk"]
-                                dmg = int(calc_atk_dmg(main_pokemon.level, multiplier, move["basePower"], atk_stat, def_stat, main_pokemon.type, move["type"],enemy_pokemon.type, critRatio))
-                                if dmg == 0:
-                                    dmg = 1
-                                enemy_pokemon.hp -= dmg
-                                msg += translator.translate("dmg_dealt", dmg=dmg, pokemon_name=enemy_pokemon.name.capitalize())
-                                battle_status, slp_counter = battle_engine.apply_secondary_status(move, battle_status, slp_counter)
-                                if dmg == 0:
-                                    msg += "\n" + translator.translate("move_has_missed")
-                                if raid_session_obj.active and dmg > 0:
-                                    raid_functions.try_send_attack(
-                                        raid_session_obj.raid_id, dmg, main_pokemon.level,
-                                        move["basePower"], atk_stat, def_stat)
-                                    raid_session_obj.note_card_reviewed()
-                                    if raid_session_obj.should_poll():
-                                        try:
-                                            raid_session_obj.apply_state(raid_functions.poll_raid_state(raid_session_obj.raid_id))
-                                            raid_functions.announce_completion(raid_session_obj)
-                                        except raid_functions.RaidClientError as e:
-                                            logger.log_and_showinfo("error", f"Raid state poll failed: {e}")
-                                        finally:
-                                            raid_session_obj.note_polled()
-                        except Exception as e:
-                            logger.log_and_showinfo("error", f"Player attack resolution failed, falling back to a generic attack: {e}")
-                            if category == "Special":
-                                def_stat = enemy_pokemon.stats["spd"]
-                                atk_stat = main_pokemon.stats["spa"]
-                            elif category == "Physical":
-                                def_stat = enemy_pokemon.stats["def"]
-                                atk_stat = main_pokemon.stats["atk"]
-                            dmg = int(calc_atk_dmg(main_pokemon.level, multiplier,random.randint(60, 100), atk_stat, def_stat, main_pokemon.type, "Normal",enemy_pokemon.type, critRatio))
-                            enemy_pokemon.hp -= dmg
-                        if enemy_pokemon.hp < 0:
-                            enemy_pokemon.hp = 0
-                            msg += translator.translate("pokemon_fainted", enemy_pokemon_name=enemy_pokemon.name.capitalize())
-                            
-                    if trainer_battle_active:
-                        try:
-                            trainer_match_state = multiplayer_functions.submit_turn(
-                                enemy_pokemon.trainer_match_id, random_attack
-                            )
-                        except multiplayer_functions.MultiplayerClientError as exc:
-                            logger.log("error", f"Trainer battle sync failed: {exc}")
-                    tooltipWithColour(msg, color)
-                    if dmg > 0:
-                        reviewer_obj.seconds = int(settings_obj.compute_special_variable("animate_time"))
-                        if multiplier == 1:
-                            play_effect_sound("HurtNormal")
-                        elif multiplier < 1:
-                            play_effect_sound("HurtNotEffective")
-                        elif multiplier > 1:
-                            play_effect_sound("HurtSuper")
-                    else:
-                        reviewer_obj.seconds = 0
+                    color = "#F0B27A"
 
-            # Persist status/sleep-counter so they carry over into the next round,
-            # instead of silently resetting every time on_review_card runs.
-            ankimon_tracker_obj.slp_counter = slp_counter
-            enemy_pokemon.battle_status = battle_status
+                if raid_session_obj.active and dmg > 0:
+                    last_hit = next((a for a in reversed(turn.player_attacks) if a.damage > 0), None)
+                    raid_functions.try_send_attack(
+                        raid_session_obj.raid_id, dmg, main_pokemon.level,
+                        last_hit.move.get("basePower", 0), last_hit.atk_stat, last_hit.def_stat)
+                    raid_session_obj.note_card_reviewed()
+                    if raid_session_obj.should_poll():
+                        try:
+                            raid_session_obj.apply_state(raid_functions.poll_raid_state(raid_session_obj.raid_id))
+                            raid_functions.announce_completion(raid_session_obj)
+                        except raid_functions.RaidClientError as e:
+                            logger.log_and_showinfo("error", f"Raid state poll failed: {e}")
+                        finally:
+                            raid_session_obj.note_polled()
+
+                if trainer_battle_active:
+                    try:
+                        trainer_match_state = multiplayer_functions.submit_turn(
+                            enemy_pokemon.trainer_match_id, player_move
+                        )
+                    except multiplayer_functions.MultiplayerClientError as exc:
+                        logger.log("error", f"Trainer battle sync failed: {exc}")
+
+                tooltipWithColour(msg, color)
+                if turn.enemy_damage > 0:
+                    reviewer_obj.myseconds = settings_obj.compute_special_variable("animate_time")
+                if dmg > 0:
+                    reviewer_obj.seconds = int(settings_obj.compute_special_variable("animate_time"))
+                    eff = max((a.effectiveness for a in turn.player_attacks if a.damage > 0), default=1)
+                    if eff > 1 or turn.focus_used:
+                        play_effect_sound("HurtSuper")
+                    elif eff < 1:
+                        play_effect_sound("HurtNotEffective")
+                    else:
+                        play_effect_sound("HurtNormal")
+                elif turn.enemy_damage > 0:
+                    play_effect_sound("HurtNormal")
 
             if trainer_battle_active and trainer_match_state:
                 trainer_match = next(
@@ -2072,10 +1924,8 @@ def on_review_card(*args):
     except Exception as e:
         showWarning(f"An error occurred in reviewer: {str(e)}")
 
-## effect_status_moves / move_with_status were replaced by
-## functions.battle_engine.resolve_status_move / apply_secondary_status,
-## which thread battle_status/slp_counter explicitly instead of relying on
-## module globals that on_review_card's local variables never actually saw.
+## A battle turn is resolved by functions.battle_engine.resolve_turn, which is
+## pure and unit tested (tests/test_battle_turn.py).
 
 # Connect the hook to Anki's review event
 gui_hooks.reviewer_did_answer_card.append(on_review_card)
@@ -3148,6 +2998,49 @@ class TestWindow(QWidget):
 
     def closeEvent(self,event):
         self.pkmn_window = False
+
+    def keyPressEvent(self, event):
+        # Command Battle: keys 1-4 in the Ankimon window pick the move that
+        # your next flashcard round will fire.
+        if battle_engine.get_battle_mode(settings_obj) == "command":
+            key = event.key()
+            if Qt.Key.Key_1 <= key <= Qt.Key.Key_4:
+                index = key - Qt.Key.Key_1
+                if index < len(main_pokemon.attacks):
+                    set_chosen_move(main_pokemon.attacks[index])
+                    return
+        super().keyPressEvent(event)
+
+
+def set_chosen_move(move_name):
+    """Command Battle: remember the move to use until the player picks another."""
+    ankimon_tracker_obj.chosen_move = move_name
+    tooltip(f"Next move: {str(move_name).capitalize()}. Answer your next card to use it!")
+
+
+def choose_next_move():
+    """Menu action: pick a move (switches to Command Battle if needed)."""
+    if not main_pokemon.attacks:
+        tooltip("Your Pokemon has no moves yet.")
+        return
+    if battle_engine.get_battle_mode(settings_obj) != "command":
+        settings_obj.set("battle.mode", "command")
+        tooltip("Switched to Command Battle.")
+    dialog = MoveSelectionDialog(main_pokemon.attacks, current_move=ankimon_tracker_obj.chosen_move)
+    if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_move:
+        set_chosen_move(dialog.selected_move)
+
+
+def battle_now():
+    """Menu action: jump into the reviewer so every answer becomes a battle turn."""
+    try:
+        if mw.col is None:
+            return
+        mw.moveToState("review")
+        if test_window is not None and not test_window.pkmn_window:
+            test_window.open_dynamic_window()
+    except Exception as e:
+        logger.log_and_showinfo("error", f"Could not start a battle: {e}")
 
 # Create an instance of the MainWindow
 test_window = TestWindow(main_pokemon, enemy_pokemon, settings_obj)
@@ -4310,6 +4203,17 @@ actions = create_menu_actions(
     open_leaderboard_url,
     settings_obj
 )
+
+if database_complete:
+    from .menu_buttons import game_menu as _ankimon_game_menu
+    _battle_now_action = QAction("Battle Now (study your current deck)", mw)
+    _battle_now_action.setMenuRole(QAction.MenuRole.NoRole)
+    qconnect(_battle_now_action.triggered, battle_now)
+    _ankimon_game_menu.addAction(_battle_now_action)
+    _choose_move_action = QAction("Choose Next Move (Command Battle)", mw)
+    _choose_move_action.setMenuRole(QAction.MenuRole.NoRole)
+    qconnect(_choose_move_action.triggered, choose_next_move)
+    _ankimon_game_menu.addAction(_choose_move_action)
 
     #https://goo.gl/uhAxsg
     #https://www.reddit.com/r/PokemonROMhacks/comments/9xgl7j/pokemon_sound_effects_collection_over_3200_sfx/
