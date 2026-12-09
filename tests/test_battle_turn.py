@@ -180,3 +180,21 @@ class DictSettings(dict):
 ])
 def test_battle_mode(cfg, expected):
     assert be.get_battle_mode(DictSettings(cfg)) == expected
+
+
+def test_sequence_records_action_order_for_animation():
+    """The animation replays turn.sequence, so it must list who acted, in order."""
+    fast, slow = mon("Fast", ("Normal",), spe=200), mon("Slow", ("Normal",), spe=1)
+    r = be.resolve_turn(fast, slow, "tackle", "tackle", correct=False, rng=FixedRng(0.99),
+                        find_move=find_move)
+    assert [kind for kind, _ in r.sequence][:1] == ["player"]
+
+    r = be.resolve_turn(slow, fast, "tackle", "tackle", correct=False, rng=FixedRng(0.99),
+                        find_move=find_move)
+    assert r.sequence[0][0] == "enemy"          # faster enemy goes first
+    assert all(out is None or hasattr(out, "move_name") for _, out in r.sequence)
+
+    tank = mon("Tank", ("Normal",), spe=1, hp=999, **{"def": 999})
+    r = be.resolve_turn(fast, tank, "tackle", "tackle", correct=True, rng=FixedRng(0.0),
+                        find_move=find_move)
+    assert ("dodge", None) in r.sequence        # a correct round with a low roll dodges

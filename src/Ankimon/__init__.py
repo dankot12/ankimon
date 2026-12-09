@@ -481,6 +481,15 @@ def play_effect_sound(sound_type):
     else:
         pass
 
+def play_cry(pokemon_id):
+    """Play a Pokemon's cry (if the cry pack is installed and sounds are on)."""
+    if settings_obj.get("audio.sounds", False) is True:
+        audio_path = addon_dir / "user_files" / "sprites" / "sounds" / f"{pokemon_id}.ogg"
+        if audio_path.is_file():
+            audios.will_use_audio_player()
+            audios.audio(Path(audio_path))
+
+
 def play_sound():
     if settings_obj.get("audio.sounds", False) is True:
         file_name = f"{enemy_pokemon.id}.ogg"
@@ -859,7 +868,7 @@ if database_complete:
             logger.log_and_showinfo("info","Error - Can't open the JSON File.")
             # Set the layout for the dialog
 
-def kill_pokemon():
+def kill_pokemon(advance=True):
     try:
         # Full XP in both battle modes: in Command Battle every move is still
         # fired by answering a flashcard, so choosing moves is not a shortcut.
@@ -890,7 +899,7 @@ def kill_pokemon():
         ankimon_tracker_obj.general_card_count_for_battle = 0
         
         # Show a new random Pokémon if the test window is visible
-        if test_window.isVisible():
+        if advance and test_window.isVisible():
             new_pokemon()
     except Exception as e:
         showWarning(f"Error occured in killing enemy pokemon: {e}")
@@ -1421,6 +1430,9 @@ def cancel_evolution(individual_id, prevo_name):
 
 def catch_pokemon(nickname):
   try:
+    if journey.fight_active(journey_state):
+        tooltip("You can't catch another trainer's Pokemon!")
+        return
     ankimon_tracker_obj.caught += 1
     if ankimon_tracker_obj.caught == 1:
         pokemon_collection_obj.collected_pokemon_ids.add(enemy_pokemon.id)  # Update cache
@@ -1475,7 +1487,197 @@ def get_random_starter():
         showWarning(f"Error in get_random_starter: {e}")
         return None, None, None
 
+from .functions import journey
+
+journey_path = mainpokemon_path.parent / "journey.json"
+journey_state = journey.load_state(str(journey_path))
+journey_state["fight"] = None  # a fight never survives a restart
+journey_message = None  # banner for the Ankimon window ("X sent out Y!")
+journey_pending_advance = False  # the last team member fell; advance once its animation ends
+
+
+def _save_journey():
+    journey.save_state(str(journey_path), journey_state)
+
+
+def load_journey_enemy():
+    """Turn the current gym/rival team member into the enemy Pokemon."""
+    global journey_message
+    member = journey.current_member(journey_state)
+    stage = journey.stage_for(journey_state, journey_state["fight"]["stage_id"])
+    name = member["species"]
+    level = member["level"]
+    enemy_pokemon.trainer_match_id = None
+    pokemon_id = int(search_pokedex(name, "num") or 19)
+    stats = search_pokedex(name, "baseStats")
+    types = search_pokedex(name, "types")
+    abilities = search_pokedex(name, "abilities") or {}
+    numeric = [v for k, v in abilities.items() if str(k).isdigit()]
+    attacks = get_all_pokemon_moves(name, level) or ["Tackle"]
+    attacks = attacks if len(attacks) <= 4 else random.sample(attacks, 4)
+    enemy_pokemon.update_stats(
+        name=name.capitalize(), id=pokemon_id, level=level,
+        ability=numeric[0] if numeric else "No Ability", type=types, stats=stats,
+        attacks=attacks,
+        base_experience=search_pokeapi_db_by_id(pokemon_id, "base_experience"),
+        growth_rate=search_pokeapi_db_by_id(pokemon_id, "growth_rate"),
+        ev={k: 0 for k in ("hp", "atk", "def", "spa", "spd", "spe")},
+        iv={k: 15 for k in ("hp", "atk", "def", "spa", "spd", "spe")},
+        gender=pick_random_gender(name), battle_status="fighting", battle_stats={},
+        tier="Normal", ev_yield=search_pokeapi_db_by_id(pokemon_id, "effort_values"), shiny=False,
+    )
+    battle_engine.reset_for_new_encounter(enemy_pokemon)
+    battle_engine.reset_for_new_encounter(main_pokemon)
+    max_hp = enemy_pokemon.calculate_max_hp()
+    enemy_pokemon.current_hp = enemy_pokemon.hp = enemy_pokemon.max_hp = max_hp
+    index = journey_state["fight"]["index"]
+    total = len(journey_state["fight"]["team"])
+    who = stage["name"]
+    journey_message = (f"{who} wants to battle!" if index == 0
+                       else f"{who} sent out {name.capitalize()}! {index + 1}/{total}")
+    if total > 1 and index == total - 1 and stage.get("last"):
+        journey_message = stage["last"]  # the trainer's line as their last Pokemon appears
+    ankimon_tracker_obj.general_card_count_for_battle = 0
+    ankimon_tracker_obj.randomize_battle_scene()
+    reviewer_obj._battle_enemy = enemy_pokemon
+    reviewer_obj.enemy_pokemon = enemy_pokemon
+    if test_window is not None:
+        test_window.display_first_encounter()
+        if test_window.isVisible():
+            play_cry(enemy_pokemon.id)
+
+
+def start_journey_fight():
+    """Menu action: challenge the next gym leader, rival or Elite Four member."""
+    try:
+        if journey.is_complete(journey_state):
+            showInfo("You are the Champion of Hoenn! The journey is complete.")
+            return
+        if journey.fight_active(journey_state):
+            tooltip("A journey battle is already underway.")
+            return
+        if not journey.ready(journey_state):
+            left = journey.wild_remaining(journey_state)
+            showInfo(f"Your next challenger isn't ready yet. Battle {left} more wild Pokemon "
+                     f"(defeat or catch them) to gain experience first!")
+            return
+        stage = journey.current_stage(journey_state)
+        journey.start_fight(journey_state, main_pokemon.level, main_pokemon.type)
+        _save_journey()
+        main_pokemon.hp = main_pokemon.max_hp  # a Pokemon Center stop before every big fight
+        if not journey_state["wins"] and not journey_state.get("prologue_seen"):
+            journey_state["prologue_seen"] = True
+            showInfo(journey.PROLOGUE)
+        tour = journey_state.get("tour", 0)
+        tour_note = ""
+        if tour:
+            arc = journey.tour_arc(tour, journey.tour_names(journey_state))
+            heading = f"<b>Tour {tour + 1}: {arc['title']}</b><br><br>"
+            if journey_state["stage"] == 0:  # first fight of a tour: its own pop-up sets the scene
+                showInfo(f"{heading}{arc['premise']}")
+            tour_note = heading
+            line = journey.tour_line(tour, stage, journey.tour_names(journey_state))
+            if line:
+                tour_note += f"{line}<br><br>"
+        if stage.get("returning"):
+            tour_note += (f"<b>A returning challenger!</b> {stage['name']} has been training since you last met, "
+                          f"and remembers exactly how it went.<br><br>")
+        showInfo(f"{tour_note}<b>{stage['title']}: {stage['name']}</b><br><br>{stage['intro']}<br><br>"
+                 f"<i>Team: {len(stage['team'])} Pokemon. Answer cards correctly to hit; "
+                 f"if your Pokemon faints you can try again.</i>")
+        load_journey_enemy()
+        battle_now()
+    except Exception as e:
+        journey_state["fight"] = None
+        logger.log_and_showinfo("error", f"Could not start the journey battle: {e}")
+
+
+def journey_advance_after_faint():
+    """The current team member fainted: send out the next one, or finish the stage."""
+    global journey_message
+    kind, info = journey.advance(journey_state)
+    _save_journey()
+    if kind == "next":
+        load_journey_enemy()
+        return
+    journey_message = None
+    main_pokemon.hp = main_pokemon.max_hp  # healed up after the victory
+    extra = ""
+    badge_id = journey.BADGE_IDS.get(info.get("badge"))
+    if badge_id is not None:  # a milestone in the Badges collection, like any other achievement
+        global achievements
+        if not check_for_badge(achievements, badge_id):  # only the first time, not on every tour
+            extra = f"<br><br><b>You received the {info['badge']}!</b>"
+            achievements = receive_badge(badge_id, achievements)
+            test_window.display_badge(badge_id)
+    nxt = journey.current_stage(journey_state)
+    extra += (f"<br><br>Next: {nxt['title']}: {nxt['name']}" if nxt
+              else "<br><br><b>You are the Champion of Hoenn!</b>")
+    teaser = f"<br><br><i>{info['teaser']}</i>" if info.get("teaser") else ""
+    if kind == "cycle":
+        arc = journey.tour_arc(journey_state["tour"], journey.tour_names(journey_state))
+        next_tour_text = f"<b>Tour {journey_state['tour'] + 1}: {arc['title']}</b><br><br>{arc['premise']}"
+    showInfo(f"{info['win']}{teaser}{extra}")
+    if kind == "cycle":  # the next tour's premise gets its own pop-up
+        showInfo(next_tour_text)
+    new_pokemon()
+    journey_state["wild_seen"] = 0  # the trainer's last Pokemon wasn't a wild one
+    _save_journey()
+
+
+def _run_pending_journey_advance():
+    global journey_pending_advance
+    journey_pending_advance = False
+    if journey.fight_active(journey_state):
+        journey_advance_after_faint()
+
+
+def journey_player_fainted():
+    """Your Pokemon fainted in a journey battle: end the fight, keep the stage open."""
+    global journey_message
+    if not journey.fight_active(journey_state):
+        return
+    stage = journey.lose(journey_state)
+    _save_journey()
+    journey_message = None
+    showInfo(f"{stage['lose']}<br><br>Your Pokemon fainted. Choose the challenge again from the Ankimon menu when you're ready.")
+
+
+def journey_progress_text():
+    rows = []
+    for i, st in enumerate(journey.stages_for(journey_state)):
+        if i < journey_state["stage"]:
+            mark, extra = "&#10003;", (f" &mdash; {st['badge']}" if st["badge"] else "")
+        elif i == journey_state["stage"]:
+            mark, extra = "&#9654;", " &mdash; <b>next</b>"
+        else:
+            mark, extra = "&#9675;", ""
+        rows.append(f"{mark} {st['title']}: {st['name']}{extra}")
+    s = journey.summary(journey_state)
+    left = journey.wild_remaining(journey_state)
+    status = ("" if journey.is_complete(journey_state) else
+              (f"<br><br>Next challenger ready: <b>yes</b>" if left == 0 else
+               f"<br><br>Wild Pokemon to beat before the next challenger: <b>{left}</b>"))
+    arc = journey.tour_arc(journey_state.get("tour", 0), journey.tour_names(journey_state))
+    title = f" &mdash; {arc['title']}" if arc else ""
+    return f"<b>Tour {s['tour']}{title}</b><br>Gym badges: {s['badges']}/{s['total_badges']}<br><br>" + "<br>".join(rows) + status
+
+
+def show_journey_progress():
+    showInfo(journey_progress_text())
+
+
 def new_pokemon():
+    if journey.fight_active(journey_state):
+        journey_advance_after_faint()
+        return
+    try:
+        if enemy_pokemon.hp <= 0 and journey.note_wild_defeated(journey_state):
+            nxt = journey.current_stage(journey_state)
+            tooltip(f"{nxt['name']} is looking for you! Ankimon > Game > Gym Journey: Challenge Next")
+        _save_journey()
+    except Exception:
+        pass
     try:
         enemy_pokemon.trainer_match_id = None
         # new pokemon
@@ -1511,6 +1713,8 @@ def new_pokemon():
         #reset mainpokemon hp
         if test_window is not None:
             test_window.display_first_encounter()
+            if test_window.isVisible():
+                play_cry(enemy_pokemon.id)  # the wild Pokemon calls out when it appears
         class Container(object):
             pass
         reviewer = Container()
@@ -1691,6 +1895,9 @@ def deactivate_trainer_battle():
 mw.deactivate_trainer_battle = deactivate_trainer_battle
 
 # Hook into Anki's card review event
+last_turn_for_anim = None
+
+
 def on_review_card(*args):
     try:
         trainer_battle_active = activate_trainer_battle()
@@ -1767,6 +1974,8 @@ def on_review_card(*args):
                     enemy_attacks=(dmg_in_reviewer is True or trainer_battle_active),
                 )
                 ankimon_tracker_obj.focus -= turn.focus_used
+                global last_turn_for_anim, journey_pending_advance
+                last_turn_for_anim = turn
                 dmg = turn.player_damage
                 focus_now = min(ankimon_tracker_obj.focus, battle_engine.FOCUS_FOR_DOUBLE)
                 focus_bar = "Focus " + "\u25cf" * focus_now + "\u25cb" * (battle_engine.FOCUS_FOR_DOUBLE - focus_now)
@@ -1803,19 +2012,24 @@ def on_review_card(*args):
                     except multiplayer_functions.MultiplayerClientError as exc:
                         logger.log("error", f"Trainer battle sync failed: {exc}")
 
-                tooltipWithColour(msg, color)
+                animated = (test_window is not None and test_window.isVisible()
+                            and test_window.animation_mode() != "off")  # animation plays hit sounds itself
+                if not animated:  # the animation's message box already tells the story
+                    tooltipWithColour(msg, color)
                 if turn.enemy_damage > 0:
                     reviewer_obj.myseconds = settings_obj.compute_special_variable("animate_time")
                 if dmg > 0:
                     reviewer_obj.seconds = int(settings_obj.compute_special_variable("animate_time"))
                     eff = max((a.effectiveness for a in turn.player_attacks if a.damage > 0), default=1)
-                    if eff > 1 or turn.focus_used:
+                    if animated:
+                        pass
+                    elif eff > 1 or turn.focus_used:
                         play_effect_sound("HurtSuper")
                     elif eff < 1:
                         play_effect_sound("HurtNotEffective")
                     else:
                         play_effect_sound("HurtNormal")
-                elif turn.enemy_damage > 0:
+                elif turn.enemy_damage > 0 and not animated:
                     play_effect_sound("HurtNormal")
 
             if trainer_battle_active and trainer_match_state:
@@ -1865,7 +2079,11 @@ def on_review_card(*args):
             if enemy_pokemon.hp < 1:
                 enemy_pokemon.hp = 0
 
-                if trainer_battle_active:
+                if journey.fight_active(journey_state):
+                    if not journey_pending_advance:
+                        kill_pokemon(advance=False)  # XP for the win
+                        journey_pending_advance = True
+                elif trainer_battle_active:
                     opponent_name = (getattr(enemy_pokemon, "name", None) or "trainer").capitalize()
                     raid_functions.show_bot_battle_result(opponent_name, True, enemy_pokemon.name)
                     enemy_pokemon.trainer_match_id = None
@@ -1882,6 +2100,8 @@ def on_review_card(*args):
                     auto_battle_setting = int(value)
                 except ValueError:
                     auto_battle_setting = 0  # fallback
+                if journey.fight_active(journey_state):
+                    auto_battle_setting = 0  # trainer Pokemon are never auto-caught
 
                 if auto_battle_setting == 3:  # Catch if uncollected
                     enemy_id = enemy_pokemon.id
@@ -1909,6 +2129,7 @@ def on_review_card(*args):
         if main_pokemon.hp < 1:
             msg = translator.translate("pokemon_fainted", enemy_pokemon_name=enemy_pokemon.name.capitalize(), main_pokemon_name=main_pokemon.name.capitalize())
             play_effect_sound("Fainted")
+            journey_player_fainted()
             new_pokemon()
             #mainpokemon_data()
             main_pokemon.hp = main_pokemon.max_hp
@@ -1920,7 +2141,10 @@ def on_review_card(*args):
         reviewer.web = mw.reviewer.web
         reviewer_obj.update_life_bar(reviewer, 0, 0)
         if test_window is not None:
-            test_window.display_battle()
+            _turn, last_turn_for_anim = last_turn_for_anim, None
+            test_window.play_turn_animation(_turn)
+        if journey_pending_advance and not (test_window is not None and getattr(test_window, "_animating", False)):
+            _run_pending_journey_advance()
     except Exception as e:
         showWarning(f"An error occurred in reviewer: {str(e)}")
 
@@ -1935,7 +2159,7 @@ def MainPokemon(pokemon_data, main_pokemon = main_pokemon):
     # Create a dictionary to store the Pokémon's data
     main_pokemon_data = []
     main_pokemon_data.append({key: value for key, value in pokemon_data.items()})
-    capitalized_name = main_pokemon.name.capitalize()
+    capitalized_name = str(pokemon_data.get("name", main_pokemon.name)).capitalize()
 
     # Save the caught Pokémon's data to a JSON file
     with open(str(mainpokemon_path), "w") as json_file:
@@ -2444,6 +2668,8 @@ class TestWindow(QWidget):
         lang_name = get_pokemon_diff_lang_name(int(self.enemy_pokemon.id), int(settings_obj.get('misc.language')))
         # calculate wild pokemon max hp
         message_box_text = f"{mw.translator.translate('wild_pokemon_appeared', enemy_pokemon_name=lang_name.capitalize())}"
+        if journey.fight_active(journey_state) and journey_message:
+            message_box_text = journey_message
         if ankimon_tracker_obj.pokemon_encouter == 0:
             bckgimage_path = battlescene_path / ankimon_tracker_obj.battlescene_file
         elif ankimon_tracker_obj.pokemon_encouter > 0:
@@ -2494,7 +2720,8 @@ class TestWindow(QWidget):
         pixmap2 = pixmap2.scaled(new_width2, new_height2)
 
         # Merge the background image and the Pokémon image
-        merged_pixmap = QPixmap(pixmap_bckg.size())
+        strip = self._scene_strip(bckgimage_path)
+        merged_pixmap = QPixmap(pixmap_bckg.width(), pixmap_bckg.height() + strip)
         #merged_pixmap.fill(Qt.transparent)
         merged_pixmap.fill(QColor(0, 0, 0, 0))
         # RGBA where A (alpha) is 0 for full transparency
@@ -2503,8 +2730,8 @@ class TestWindow(QWidget):
         # draw background to a specific pixel
         painter.drawPixmap(0, 0, pixmap_bckg)
 
-        painter = self.draw_hp_bar(118, 76, 8, 116, self.enemy_pokemon.hp, self.enemy_pokemon.max_hp, painter)  # enemy pokemon hp_bar
-        painter = self.draw_hp_bar(401, 208, 8, 116, self.main_pokemon.hp, self.main_pokemon.max_hp, painter)  # main pokemon hp_bar
+        painter = self.draw_hp_bar(118, 76, 8, 116, self._shown_hp("enemy"), self.enemy_pokemon.max_hp, painter)  # enemy pokemon hp_bar
+        painter = self.draw_hp_bar(401, 208, 8, 116, self._shown_hp("player"), self.main_pokemon.max_hp, painter)  # main pokemon hp_bar
 
         painter.drawPixmap(0, 0, pixmap_ui)
         # Find the Pokemon Images Height and Width
@@ -2513,8 +2740,8 @@ class TestWindow(QWidget):
         mpkmn_width = (new_width2 // 2)
         mpkmn_height = new_height2
         # draw pokemon image to a specific pixel
-        painter.drawPixmap((410 - wpkmn_width), (170 - wpkmn_height), pixmap)
-        painter.drawPixmap((144 - mpkmn_width), (290 - mpkmn_height), pixmap2)
+        self._draw_sprite(painter, (410 - wpkmn_width), (170 - wpkmn_height), pixmap, "enemy")
+        self._draw_sprite(painter, (144 - mpkmn_width), (290 - mpkmn_height), pixmap2, "player")
 
         experience = int(find_experience_for_level(self.main_pokemon.growth_rate, self.main_pokemon.level, settings_obj.get("misc.remove_level_cap", False)))
         mainxp_bar_width = 5
@@ -2555,10 +2782,10 @@ class TestWindow(QWidget):
         painter.drawText(208, 67, f"{self.enemy_pokemon.level}")
         #painter.drawText(55, 85, gender_text)
         painter.drawText(490, 199, f"{self.main_pokemon.level}")
-        hp_text = str(self.main_pokemon.hp)
+        hp_text = str(self._shown_hp("player"))
         max_hp_text = str(self.main_pokemon.max_hp)
 
-        hp_x = 442 if int(self.main_pokemon.hp) < 100 else 430 # Shift left if 3 digits
+        hp_x = 442 if int(self._shown_hp("player")) < 100 else 430 # Shift left if 3 digits
         max_hp_x = 487 if int(self.main_pokemon.max_hp) < 100 else 480  # Shift left if 3 digits
 
         painter.drawText(max_hp_x, 238, max_hp_text)
@@ -2566,6 +2793,7 @@ class TestWindow(QWidget):
         painter.setFont(msg_font)
         painter.setPen(QColor(240, 240, 208))  # Text color
         painter.drawText(40, 320, message_box_text)
+        self._draw_anim_overlay(painter, merged_pixmap.width(), merged_pixmap.height(), strip, message_box_text)
         painter.end()
         # Set the merged image as the pixmap for the QLabel
         image_label.setPixmap(merged_pixmap)
@@ -2589,7 +2817,8 @@ class TestWindow(QWidget):
         return painter
 
     def pokemon_display_battle(self):
-        ankimon_tracker_obj.pokemon_encouter += 1
+        if not getattr(self, "_animating", False):
+            ankimon_tracker_obj.pokemon_encouter += 1
         if ankimon_tracker_obj.pokemon_encouter == 1:
             bckgimage_path = battlescene_path / ankimon_tracker_obj.battlescene_file
         elif ankimon_tracker_obj.pokemon_encouter > 1:
@@ -2636,7 +2865,8 @@ class TestWindow(QWidget):
         pixmap2 = pixmap2.scaled(new_width2, new_height2)
 
         # Merge the background image and the Pokémon image
-        merged_pixmap = QPixmap(pixmap_bckg.size())
+        strip = self._scene_strip(bckgimage_path)
+        merged_pixmap = QPixmap(pixmap_bckg.width(), pixmap_bckg.height() + strip)
         #merged_pixmap.fill(Qt.transparent)
         merged_pixmap.fill(QColor(0, 0, 0, 0))  # RGBA where A (alpha) is 0 for full transparency
         # merge both images together
@@ -2644,8 +2874,8 @@ class TestWindow(QWidget):
         # draw background to a specific pixel
         painter.drawPixmap(0, 0, pixmap_bckg)
 
-        painter = self.draw_hp_bar(118, 76, 8, 116, self.enemy_pokemon.hp, self.enemy_pokemon.max_hp, painter)  # enemy pokemon hp_bar
-        painter = self.draw_hp_bar(401, 208, 8, 116, self.main_pokemon.hp, self.main_pokemon.max_hp, painter)  # main pokemon hp_bar
+        painter = self.draw_hp_bar(118, 76, 8, 116, self._shown_hp("enemy"), self.enemy_pokemon.max_hp, painter)  # enemy pokemon hp_bar
+        painter = self.draw_hp_bar(401, 208, 8, 116, self._shown_hp("player"), self.main_pokemon.max_hp, painter)  # main pokemon hp_bar
 
         painter.drawPixmap(0, 0, pixmap_ui)
         # Find the Pokemon Images Height and Width
@@ -2654,8 +2884,8 @@ class TestWindow(QWidget):
         mpkmn_width = (new_width2 // 2)
         mpkmn_height = new_height2
         # draw pokemon image to a specific pixel
-        painter.drawPixmap((410 - wpkmn_width), (170 - wpkmn_height), pixmap)
-        painter.drawPixmap((144 - mpkmn_width), (290 - mpkmn_height), pixmap2)
+        self._draw_sprite(painter, (410 - wpkmn_width), (170 - wpkmn_height), pixmap, "enemy")
+        self._draw_sprite(painter, (144 - mpkmn_width), (290 - mpkmn_height), pixmap2, "player")
 
         experience = int(find_experience_for_level(self.main_pokemon.growth_rate, self.main_pokemon.level, settings_obj.get("misc.remove_level_cap", False)))
         mainxp_bar_width = 5
@@ -2685,16 +2915,17 @@ class TestWindow(QWidget):
         painter.drawText(326, 200, main_name)
         painter.drawText(208, 67, f"{self.enemy_pokemon.level}")
         painter.drawText(490, 199, f"{self.main_pokemon.level}")
-        hp_text = str(self.main_pokemon.hp)
+        hp_text = str(self._shown_hp("player"))
         max_hp_text = str(self.main_pokemon.max_hp)
 
-        hp_x = 442 if int(self.main_pokemon.hp) < 100 else 430 # Shift left if 3 digits
+        hp_x = 442 if int(self._shown_hp("player")) < 100 else 430 # Shift left if 3 digits
         max_hp_x = 487 if int(self.main_pokemon.max_hp) < 100 else 480  # Shift left if 3 digits
 
         painter.drawText(max_hp_x, 238, max_hp_text)
         painter.drawText(hp_x, 238, hp_text)
         painter.setFont(msg_font)
         painter.setPen(QColor(240, 240, 208))  # Text color
+        self._draw_anim_overlay(painter, merged_pixmap.width(), merged_pixmap.height(), strip)
         painter.end()
         # Set the merged image as the pixmap for the QLabel
         image_label.setPixmap(merged_pixmap)
@@ -2909,6 +3140,329 @@ class TestWindow(QWidget):
 
         return pkmnimage_label, kill_button, catch_button, nickname_input
 
+    # ---- Emerald-style battle animation -------------------------------------------------
+    FX_COLORS = {
+        "fire": ((255, 110, 30), (255, 210, 70)), "water": ((60, 130, 255), (180, 225, 255)),
+        "grass": ((70, 180, 60), (170, 230, 90)), "electric": ((255, 235, 60), (255, 255, 210)),
+        "ice": ((160, 225, 255), (255, 255, 255)), "fighting": ((200, 70, 50), (250, 200, 120)),
+        "poison": ((170, 60, 200), (225, 150, 245)), "ground": ((190, 150, 80), (120, 90, 50)),
+        "flying": ((200, 215, 255), (255, 255, 255)), "psychic": ((250, 100, 170), (255, 195, 225)),
+        "bug": ((160, 200, 50), (215, 240, 100)), "rock": ((170, 150, 110), (115, 100, 70)),
+        "ghost": ((110, 75, 165), (175, 145, 215)), "dragon": ((95, 85, 235), (165, 155, 255)),
+        "dark": ((70, 50, 95), (135, 110, 155)), "steel": ((180, 190, 200), (245, 248, 252)),
+        "fairy": ((255, 155, 210), (255, 225, 242)), "normal": ((255, 255, 255), (240, 225, 150)),
+    }
+    FX_STYLES = {
+        "fire": "rise", "water": "fall", "ice": "fall", "poison": "fall", "grass": "leaves", "bug": "leaves",
+        "electric": "bolts", "psychic": "rings", "fairy": "rings", "ghost": "rings", "dragon": "rings",
+        "flying": "burst", "dark": "burst",
+    }
+
+    def _shown_hp(self, who):
+        """HP to draw for 'enemy'/'player': the animated value during an animation, else the real one."""
+        a = getattr(self, "anim", None) or {}
+        mon = self.enemy_pokemon if who == "enemy" else self.main_pokemon
+        return int(a.get("hp", {}).get(who, mon.hp))
+
+    def _draw_sprite(self, painter, x, y, pixmap, who):
+        """Draw a battle sprite, applying the current animation frame (offset, fade, hit burst, move effect)."""
+        a = getattr(self, "anim", None) or {}
+        mon = self.enemy_pokemon if who == "enemy" else self.main_pokemon
+        if who == "enemy" and mon.hp <= 0 and not getattr(self, "_animating", False):
+            return  # a fainted enemy stays off the field until it is caught or defeated
+        painter.save()
+        painter.setOpacity(max(0.0, min(1.0, a.get(f"{who}_op", 1.0))))
+        px = int(x + a.get(f"{who}_dx", 0))
+        py = int(y + a.get(f"{who}_dy", 0))
+        painter.drawPixmap(px, py, pixmap)
+        painter.restore()
+        cx, cy = px + pixmap.width() // 2, py + pixmap.height() // 2
+        fx = a.get("fx")
+        if fx and fx.get("target") == who:
+            self._draw_move_fx(painter, cx, cy, fx["type"], fx["t"])
+        if a.get("hit") == who:
+            painter.save()
+            painter.setOpacity(0.8)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(255, 240, 150))
+            painter.drawEllipse(cx - 34, cy - 34, 68, 68)
+            painter.setBrush(QColor(255, 255, 255))
+            painter.drawEllipse(cx - 16, cy - 16, 32, 32)
+            painter.restore()
+
+    def _draw_move_fx(self, painter, cx, cy, move_type, t):
+        """Procedural, type-coloured move effect centred on (cx, cy); t runs 0..1."""
+        import math
+        c1, c2 = self.FX_COLORS.get(str(move_type).lower(), self.FX_COLORS["normal"])
+        style = self.FX_STYLES.get(str(move_type).lower(), "burst")
+        rnd = random.Random(7)
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        fade = 1.0 - max(0.0, (t - 0.6) / 0.4)
+        painter.setOpacity(max(0.0, fade))
+        if style == "rise":          # flames
+            for i in range(14):
+                ox = rnd.uniform(-34, 34)
+                r = rnd.uniform(5, 11) * (1.2 - t * 0.6)
+                y = cy + 30 - (t * 70 + rnd.uniform(0, 25)) % 70
+                painter.setBrush(QColor(*(c1 if i % 2 else c2)))
+                painter.drawEllipse(int(cx + ox), int(y), int(r * 2), int(r * 2))
+        elif style == "fall":        # droplets / shards / bubbles
+            for i in range(14):
+                ox = rnd.uniform(-34, 34)
+                y = cy - 50 + (t * 100 + rnd.uniform(0, 30)) % 100
+                painter.setBrush(QColor(*(c1 if i % 2 else c2)))
+                painter.drawEllipse(int(cx + ox), int(y), 9, 12)
+        elif style == "leaves":
+            for i in range(12):
+                ang = rnd.uniform(0, 6.28) + t * 5
+                rad = 12 + t * 38
+                painter.setBrush(QColor(*(c1 if i % 2 else c2)))
+                painter.save()
+                painter.translate(cx + math.cos(ang) * rad, cy + math.sin(ang) * rad)
+                painter.rotate(math.degrees(ang) + t * 300)
+                painter.drawEllipse(-8, -4, 16, 8)
+                painter.restore()
+        elif style == "bolts":
+            painter.setPen(QPen(QColor(*c1), 4))
+            for k in range(3):
+                x0, y0 = cx - 40 + k * 40 + rnd.uniform(-8, 8), cy - 60
+                pts = [(x0, y0)]
+                for j in range(1, 6):
+                    pts.append((x0 + (14 if (j + int(t * 20) + k) % 2 else -14), y0 + j * 24))
+                for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+                    painter.drawLine(int(xa), int(ya), int(xb), int(yb))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(*c2))
+            painter.setOpacity(0.35 * fade * (1 if int(t * 12) % 2 == 0 else 0))
+            painter.drawEllipse(cx - 46, cy - 46, 92, 92)
+        elif style == "rings":
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for k in range(3):
+                rr = 8 + ((t + k / 3.0) % 1.0) * 52
+                painter.setPen(QPen(QColor(*(c1 if k % 2 else c2)), 4))
+                painter.drawEllipse(int(cx - rr), int(cy - rr), int(rr * 2), int(rr * 2))
+            painter.setPen(Qt.PenStyle.NoPen)
+            for i in range(8):
+                ang = rnd.uniform(0, 6.28)
+                rad = 20 + t * 34
+                painter.setBrush(QColor(*c2))
+                painter.drawEllipse(int(cx + math.cos(ang) * rad) - 3, int(cy + math.sin(ang) * rad) - 3, 7, 7)
+        else:                        # burst: radial star + flying bits
+            painter.setPen(QPen(QColor(*c1), 5))
+            for i in range(10):
+                ang = i * 0.628 + 0.3
+                r0, r1 = 10 + t * 10, 24 + t * 46
+                painter.drawLine(int(cx + math.cos(ang) * r0), int(cy + math.sin(ang) * r0),
+                                 int(cx + math.cos(ang) * r1), int(cy + math.sin(ang) * r1))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(*c2))
+            painter.drawEllipse(int(cx - 14 * (1 - t) - 6), int(cy - 14 * (1 - t) - 6), int(12 + 28 * (1 - t)), int(12 + 28 * (1 - t)))
+        painter.restore()
+
+    BOX_STRIP = 84
+
+    def _scene_strip(self, bckgimage_path):
+        """Extra height for the message box under scenes that have no dialog panel of their own."""
+        return self.BOX_STRIP if str(bckgimage_path).startswith(str(battlescene_path_without_dialog)) else 0
+
+    def _draw_anim_overlay(self, painter, width, height, strip=0, default_text=""):
+        """Emerald-style message box (in its own strip under the scene) with the line being 'typed'."""
+        text = (getattr(self, "anim", None) or {}).get("text") or (default_text if strip else "")
+        if not text and not strip:
+            return
+        painter.save()
+        if strip:
+            painter.fillRect(0, height - strip, width, strip, QColor(44, 44, 44))
+            top, box_h = height - strip + 4, strip - 8
+        else:
+            box_h = 70
+            top = height - box_h - 4
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(205, 85, 50))
+        painter.drawRoundedRect(8, top, width - 16, box_h, 8, 8)
+        painter.setBrush(QColor(80, 142, 152))
+        painter.drawRoundedRect(14, top + 6, width - 28, box_h - 12, 6, 6)
+        if text:
+            painter.setFont(load_custom_font(int(30), int(settings_obj.get("misc.language", 11))))
+            painter.setPen(QColor(248, 248, 224))
+            painter.drawText(28, top + 6, width - 56, box_h - 12,
+                             int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap), text)
+        painter.restore()
+
+    def build_turn_frames(self, turn):
+        """Frames (dicts) for one resolved turn: typed text, lunge, type effect, hit flash, HP drain, faint."""
+        en, pl = enemy_pokemon, main_pokemon
+        cur = {"enemy": min(en.max_hp, en.hp + turn.player_damage),
+               "player": min(pl.max_hp, pl.hp + turn.enemy_damage)}
+        if turn.player_fainted:
+            cur["player"] = min(pl.max_hp, max(1, turn.enemy_damage))
+        state = {"text": ""}
+        frames = []
+
+        def F(n=1, **kw):
+            for _ in range(n):
+                d = {"hp": dict(cur), "text": state["text"]}
+                d.update(kw)
+                frames.append(d)
+
+        def typed(msg, hold=8):
+            for i in range(3, len(msg) + 3, 3):
+                state["text"] = msg[:i]
+                F()
+            state["text"] = msg
+            F(hold)
+
+        def lunge(who, sx, sy):
+            for t in (0.3, 0.7, 1.0, 0.6, 0.2, 0):
+                F(**{f"{who}_dx": sx * 80 * t, f"{who}_dy": sy * 28 * t})
+
+        for kind, out in turn.sequence:
+            if kind == "dodge":
+                typed(f"{pl.name.capitalize()} dodged the attack!", 4)
+                for dx, dy in ((-16, 12), (-34, 20), (-34, 20), (-16, 12), (0, 0)):
+                    F(player_dx=dx, player_dy=dy)
+                continue
+            who, target = ("player", "enemy") if kind == "player" else ("enemy", "player")
+            name = (pl if who == "player" else en).name.capitalize()
+            if not out.acted:
+                typed(out.messages[0] if out.messages else f"{name} can't move!", 10)
+                continue
+            typed(f"{name} used {out.move_name}!", 6)
+            mtype = str(out.move.get("type", "Normal")).lower()
+            sx, sy = (1, -1) if who == "player" else (-1, 1)
+            if out.move.get("category") == "Physical":
+                lunge(who, sx, sy)
+            if not out.hit:
+                for dx, dy in ((-14, 10), (-28, 16), (-14, 10), (0, 0)):
+                    F(**{f"{target}_dx": dx * sx, f"{target}_dy": dy * sy})
+                typed("The attack missed!", 8)
+                continue
+            sound = ("HurtSuper" if out.effectiveness > 1 or out.critical_forced
+                     else "HurtNotEffective" if out.effectiveness < 1 else "HurtNormal")
+            fx_target = target if out.damage > 0 or out.move.get("target") != "self" else who
+            for i in range(10):
+                F(fx={"type": mtype, "t": i / 9.0, "target": fx_target})
+            if out.damage > 0:
+                start = cur[target]
+                end = max(0, start - out.damage)
+                for i in range(6):
+                    F(**{f"{target}_op": 0.2 if i % 2 == 0 else 1.0}, **({"hit": target, "sound": sound} if i < 2 else {}))
+                for i in range(1, 9):
+                    cur[target] = int(round(start + (end - start) * i / 8.0))
+                    F()
+                cur[target] = end
+                if out.critical_forced:
+                    typed("A critical hit!", 6)
+                if out.effectiveness > 1:
+                    typed("It's super effective!", 8)
+                elif 0 < out.effectiveness < 1:
+                    typed("It's not very effective...", 8)
+            else:
+                F(3)
+                for m in out.messages[1:]:
+                    typed(m, 8)
+
+        if turn.enemy_fainted:
+            typed(f"{en.name.capitalize()} fainted!", 2)
+            F(sound=f"cry:{en.id}")
+            for i in range(1, 9):
+                F(enemy_dy=i * 9, enemy_op=1.0 - i / 8.0, sound="Fainted" if i == 1 else None)
+        if turn.player_fainted:
+            typed(f"{pl.name.capitalize()} fainted!", 2)
+            F(sound=f"cry:{pl.id}")
+            for i in range(1, 9):
+                F(player_dy=i * 9, player_op=1.0 - i / 8.0)
+        state["text"] = ""
+        F(2)
+        return frames
+
+    def animation_mode(self):
+        mode = str(self.settings.get("battle.animation", "normal") or "normal").lower()
+        return mode if mode in ("off", "fast", "normal") else "normal"
+
+    def play_turn_animation(self, turn):
+        """Play the Emerald-style animation for `turn`, then settle on the final picture. Returns True if played."""
+        try:
+            frames = self.build_turn_frames(turn) if turn is not None else []
+        except Exception as e:  # animation must never break a battle
+            logger.log("error", f"Animation skipped: {e}")
+            frames = []
+        if not frames or not self.isVisible() or self.animation_mode() == "off":
+            self.display_battle()
+            return False
+        self._anim_frames = frames
+        if not getattr(self, "_animating", False):
+            self._animating = True
+            self._next_anim_frame()
+        return True
+
+    def _next_anim_frame(self):
+        if self._anim_frames:
+            self.anim = self._anim_frames.pop(0)
+            sound = self.anim.get("sound")
+            if sound:
+                if str(sound).startswith("cry:"):
+                    play_cry(str(sound)[4:])
+                else:
+                    play_effect_sound(sound)
+            self.display_battle()
+            QTimer.singleShot(14 if self.animation_mode() == "fast" else 34, self._next_anim_frame)
+        else:
+            self.anim = {}
+            self._animating = False
+            self.display_battle()
+            if journey_pending_advance:
+                _run_pending_journey_advance()
+
+    MOVE_KEYS = ("X", "Y", "A", "B")
+
+    def _add_move_bar(self, layout):
+        """Command Battle: four buttons (X, Y, A, B) pick the move. Keys: X/Y/A/B or 1-4 in this window, Shift+X/Y/A/B while reviewing."""
+        self.move_buttons = []
+        if battle_engine.get_battle_mode(self.settings) != "command":
+            return
+        bar = QWidget()
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        for i in range(4):
+            btn = QPushButton()
+            qconnect(btn.clicked, lambda _=False, idx=i: choose_move_by_index(idx))
+            row.addWidget(btn)
+            self.move_buttons.append(btn)
+        bar.setLayout(row)
+        layout.addWidget(bar)
+        self.move_status = QLabel()
+        self.move_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.move_status.setStyleSheet("color: rgb(247,220,111); padding: 2px;")
+        layout.addWidget(self.move_status)
+        self.refresh_move_bar()
+
+    def refresh_move_bar(self):
+        if not getattr(self, "move_buttons", None):
+            return
+        try:
+            chosen = ankimon_tracker_obj.chosen_move
+            moves = list(main_pokemon.attacks)
+            if chosen in moves:
+                self.move_status.setText(f"Next move: {str(chosen).replace('-', ' ').title()} \u2014 fires after your next card round")
+            else:
+                self.move_status.setText("No move picked \u2014 a random move is used each round")
+            for i, btn in enumerate(getattr(self, "move_buttons", [])):
+                if i < len(moves):
+                    name = str(moves[i]).replace("-", " ").title()
+                    btn.setText(f"{self.MOVE_KEYS[i]}: {name}")
+                    btn.setEnabled(True)
+                    queued = moves[i] == chosen
+                    btn.setStyleSheet("background-color: rgb(247,220,111); color: black; font-weight: bold;"
+                                      if queued else "background-color: rgb(70,70,70); color: white;")
+                else:
+                    btn.setText("-")
+                    btn.setEnabled(False)
+        except RuntimeError:
+            self.move_buttons = []  # widgets deleted by clear_layout
+            self.move_status = None
+
     def display_first_encounter(self):
         # pokemon encounter image
         self.clear_layout(self.layout())
@@ -2918,10 +3472,11 @@ class TestWindow(QWidget):
         battle_widget = self.pokemon_display_first_encounter()
         #battle_widget.setScaledContents(True) #scalable ankimon window
         layout.addWidget(battle_widget)
+        self._add_move_bar(layout)
         self.setStyleSheet("background-color: rgb(44,44,44);")
         self.setLayout(layout)
         self.setMaximumWidth(556)
-        self.setMaximumHeight(300)
+        self.setMaximumHeight(450)
 
     def display_battle(self):
         # pokemon encounter image
@@ -2932,10 +3487,11 @@ class TestWindow(QWidget):
         battle_widget = self.pokemon_display_battle()
         #battle_widget.setScaledContents(True) #scalable ankimon window
         layout.addWidget(battle_widget)
+        self._add_move_bar(layout)
         self.setStyleSheet("background-color: rgb(44,44,44);")
         self.setLayout(layout)
         self.setMaximumWidth(556)
-        self.setMaximumHeight(300)
+        self.setMaximumHeight(450)
 
     def rate_display_item(self, item):
         Receive_Window = QDialog(mw)
@@ -3002,20 +3558,75 @@ class TestWindow(QWidget):
     def keyPressEvent(self, event):
         # Command Battle: keys 1-4 in the Ankimon window pick the move that
         # your next flashcard round will fire.
+        if (event.key() == Qt.Key.Key_H
+                and event.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+            show_move_info()
+            return
         if battle_engine.get_battle_mode(settings_obj) == "command":
             key = event.key()
+            letters = (Qt.Key.Key_X, Qt.Key.Key_Y, Qt.Key.Key_A, Qt.Key.Key_B)
+            index = None
             if Qt.Key.Key_1 <= key <= Qt.Key.Key_4:
                 index = key - Qt.Key.Key_1
-                if index < len(main_pokemon.attacks):
-                    set_chosen_move(main_pokemon.attacks[index])
-                    return
+            elif key in letters:
+                index = letters.index(key)
+            if index is not None and choose_move_by_index(index):
+                return
         super().keyPressEvent(event)
 
 
 def set_chosen_move(move_name):
     """Command Battle: remember the move to use until the player picks another."""
     ankimon_tracker_obj.chosen_move = move_name
-    tooltip(f"Next move: {str(move_name).capitalize()}. Answer your next card to use it!")
+    shown = False
+    try:
+        test_window.refresh_move_bar()
+        shown = bool(getattr(test_window, "move_buttons", None)) and test_window.isVisible()
+    except NameError:
+        pass
+    if not shown:  # Ankimon window closed: fall back to a short tooltip
+        tooltip(f"Next move: {str(move_name).capitalize()}. Answer your next card to use it!")
+
+
+def choose_move_by_index(index):
+    """Queue move number `index` (0-based). Returns True if that move exists."""
+    if battle_engine.get_battle_mode(settings_obj) != "command":
+        return False
+    if 0 <= index < len(main_pokemon.attacks):
+        set_chosen_move(main_pokemon.attacks[index])
+        return True
+    return False
+
+
+def show_move_info():
+    """Shift+H: describe each of the main Pokemon's moves."""
+    lines = []
+    for key, name in zip(("X", "Y", "A", "B"), main_pokemon.attacks[:4]):
+        mv = find_details_move(name) or {}
+        power = mv.get("basePower") or "-"
+        acc = mv.get("accuracy")
+        acc = "-" if acc is True or acc is None else f"{acc}%"
+        lines.append(
+            f"<b>{key}: {mv.get('name', str(name).title())}</b> &mdash; {mv.get('type', '?')}, "
+            f"{mv.get('category', '?')}, Power {power}, Acc {acc}<br>"
+            f"&nbsp;&nbsp;{mv.get('shortDesc') or mv.get('desc') or 'No description.'}"
+        )
+    box = QMessageBox(test_window if test_window is not None and test_window.isVisible() else mw)
+    box.setWindowTitle("Moves")
+    box.setTextFormat(Qt.TextFormat.RichText)
+    box.setText("<br><br>".join(lines) or "Your Pokemon has no moves yet.")
+    box.exec()
+
+
+def _add_reviewer_move_shortcuts(state, shortcuts):
+    """Command Battle: Shift+X/Y/A/B pick moves while reviewing (1-4 stay as answer buttons)."""
+    if state == "review":
+        shortcuts.append(("Shift+H", show_move_info))
+        for i, key in enumerate(("Shift+X", "Shift+Y", "Shift+A", "Shift+B")):
+            shortcuts.append((key, lambda idx=i: choose_move_by_index(idx)))
+
+
+gui_hooks.state_shortcuts_will_change.append(_add_reviewer_move_shortcuts)
 
 
 def choose_next_move():
@@ -3132,7 +3743,7 @@ if database_complete:
 with open(badges_list_path, "r", encoding="utf-8") as json_file:
     badges = json.load(json_file)
 
-achievements = {str(i): False for i in range(1, 69)}
+achievements = {str(i): False for i in range(1, 77)}
 
 def check_badges(achievements):
         with open(badgebag_path, "r", encoding="utf-8") as json_file:
@@ -3160,11 +3771,18 @@ def receive_badge(badge_num,achievements):
     #for badges in badge_list:
     achievements[str(badge_num)] = True
     badges_collection = []
-    for num in range(1,69):
+    for num in range(1, 77):
         if achievements[str(num)] is True:
             badges_collection.append(int(num))
     save_badges(badges_collection)
     return achievements
+
+
+# Journey badges won before they became achievements (or on another device) still count.
+for _badge_name in journey_state.get("badges", []):
+    _badge_id = journey.BADGE_IDS.get(_badge_name)
+    if _badge_id is not None and not achievements.get(str(_badge_id)):
+        achievements = receive_badge(_badge_id, achievements)
 
 
 class StarterWindow(QWidget):
@@ -4214,6 +4832,14 @@ if database_complete:
     _choose_move_action.setMenuRole(QAction.MenuRole.NoRole)
     qconnect(_choose_move_action.triggered, choose_next_move)
     _ankimon_game_menu.addAction(_choose_move_action)
+    _journey_action = QAction("Gym Journey: Challenge Next", mw)
+    _journey_action.setMenuRole(QAction.MenuRole.NoRole)
+    qconnect(_journey_action.triggered, start_journey_fight)
+    _ankimon_game_menu.addAction(_journey_action)
+    _journey_progress_action = QAction("Gym Journey: Progress", mw)
+    _journey_progress_action.setMenuRole(QAction.MenuRole.NoRole)
+    qconnect(_journey_progress_action.triggered, show_journey_progress)
+    _ankimon_game_menu.addAction(_journey_progress_action)
 
     #https://goo.gl/uhAxsg
     #https://www.reddit.com/r/PokemonROMhacks/comments/9xgl7j/pokemon_sound_effects_collection_over_3200_sfx/

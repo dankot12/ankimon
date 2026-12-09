@@ -5,12 +5,10 @@
     "battle.cards_per_round": "Cards per Round",
     "battle.daily_average": "Goal of Daily Average Cards",
     "battle.card_max_time": "Card Max Time",
-
     "controls.pokemon_buttons": "Show Pokémon Buttons",
     "controls.defeat_key": "Key for Defeat",
     "controls.catch_key": "Key for Catching",
     "controls.key_for_opening_closing_ankimon": "Key for Opening/Closing Ankimon",
-    
     "gui.animate_time": "Animate Time",
     "gui.gif_in_collection": "Show GIFs in Collection",
     "gui.styling_in_reviewer": "Styling in Reviewer",
@@ -24,11 +22,9 @@
     "gui.view_main_front": "View Main Pokémon Front",
     "gui.xp_bar_config": "XP Bar Configuration",
     "gui.xp_bar_location": "XP Bar Location",
-    
     "audio.sound_effects": "Enable Sound Effects",
     "audio.sounds": "Enable Sounds",
     "audio.battle_sounds": "Enable Battle Sounds",
-
     "misc.gen1": "Generation 1",
     "misc.gen2": "Generation 2",
     "misc.gen3": "Generation 3",
@@ -45,6 +41,6 @@
     "misc.YouShallNotPass_Ankimon_News": "Receive Ankimon News",
     "misc.discord_rich_presence": "Discord Rich Presence - Ankimon",
     "misc.discord_rich_presence_text": "Discord Rich Presence - Quote Type",
-    "trainer.name": "Trainer Name"
-
+    "trainer.name": "Trainer Name",
+    "battle.animation": "Battle Animation"
 }

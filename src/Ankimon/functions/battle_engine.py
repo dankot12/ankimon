@@ -385,6 +385,7 @@ def resolve_attack(attacker, defender, move_name, rng=random, translate=None,
 class TurnResult:
     player_attacks: list = field(default_factory=list)   # AttackOutcome per player action
     enemy_attack: object = None                          # AttackOutcome or None
+    sequence: list = field(default_factory=list)         # [("player"|"enemy"|"dodge", AttackOutcome|None)] in order
     dodged: bool = False
     focus_used: int = 0
     acted_twice: bool = False
@@ -435,6 +436,7 @@ def resolve_turn(player, enemy, player_move, enemy_move, correct, focus=0,
         if not correct and out.acted:
             out.messages.insert(1, f"{player.name.capitalize()} lost focus...")
         result.player_attacks.append(out)
+        result.sequence.append(("player", out))
         result.messages.extend(out.messages)
 
     def enemy_action():
@@ -442,10 +444,12 @@ def resolve_turn(player, enemy, player_move, enemy_move, correct, focus=0,
             return
         if correct and rng.random() < DODGE_CHANCE:
             result.dodged = True
+            result.sequence.append(("dodge", None))
             result.messages.append(f"{player.name.capitalize()} dodged {enemy.name.capitalize()}'s attack!")
             return
         out = resolve_attack(enemy, player, enemy_move, rng, translate, find_move=find_move)
         result.enemy_attack = out
+        result.sequence.append(("enemy", out))
         result.messages.extend(out.messages)
 
     p_key = (_priority(player_move, find_move), effective_speed(player))

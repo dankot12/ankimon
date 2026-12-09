@@ -26,6 +26,7 @@ class Settings:
             "battle.dmg_in_reviewer": True,
             "battle.automatic_battle": 0,
             "battle.cards_per_round": 2,
+            "battle.animation": "normal",
             "battle.daily_average": 100,
             "battle.card_max_time": 60,
             "controls.pokemon_buttons": True,
@@ -46,7 +47,7 @@ class Settings:
             "gui.view_main_front": True,
             "gui.xp_bar_config": True,
             "gui.xp_bar_location": 2,
-            "audio.sound_effects": False,
+            "audio.sound_effects": True,
             "audio.sounds": True,
             "audio.battle_sounds": False,
             "misc.leaderboard": False,
@@ -92,6 +93,7 @@ class Settings:
                 "battle.automatic_battle": int(0),
                 "battle.cards_per_round": int(2),
                 "battle.mode": "study",
+                "battle.animation": "normal",
                 "battle.daily_average": int(100),
                 "battle.card_max_time": int(60),
 
@@ -115,7 +117,7 @@ class Settings:
                 "gui.xp_bar_config": True,
                 "gui.xp_bar_location": 2,
                 
-                "audio.sound_effects": False,
+                "audio.sound_effects": True,
                 "audio.sounds": True,
                 "audio.battle_sounds": False,
 

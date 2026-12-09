@@ -5,7 +5,6 @@
     "battle.cards_per_round": "Number of cards to review per round until the next battle action.",
     "battle.daily_average": "Set the amount of Cards you want to review per day.",
     "battle.card_max_time": "Goal of maximum amount of time needed to answer a card in seconds",
-
     "controls.pokemon_buttons": "Enable action buttons for Pokémon commands during reviews.",
     "controls.defeat_key": "Key for defeating Pokémon when its HP is 0. [A-Z]",
     "controls.catch_key": "Key for catching Pokémon when its HP is 0. [A-Z]",
@@ -43,5 +42,6 @@
     "misc.YouShallNotPass_Ankimon_News": "Prevent news pop-ups on Ankimon startup by setting this to true.",
     "misc.discord_rich_presence": "Discord Rich Presence for Ankimon showing in Discord 'Playing Ankimon'. Set to False to disable.",
     "misc.discord_rich_presence_text": "Set to 1 for Ankimon Quotes or set to 2 for showing what pokemon you are battle against or with",
-    "trainer.name": "Set the name of your trainer."
+    "trainer.name": "Set the name of your trainer.",
+    "battle.animation": "Emerald-style attack animation in the Ankimon window. 'normal' plays the full sequence (about 3 seconds a round), 'fast' plays it about twice as quickly, 'off' just updates the picture."
 }
