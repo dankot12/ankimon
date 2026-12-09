@@ -3647,7 +3647,12 @@ def battle_now():
     try:
         if mw.col is None:
             return
-        mw.moveToState("review")
+        if mw.state == "review":
+            # Already reviewing: asking Anki for "review" again wipes the Pokemon panel,
+            # so just redraw it with whoever the enemy is now.
+            reviewer_obj.update_life_bar(mw.reviewer, 0, 0)
+        else:
+            mw.moveToState("review")
         if test_window is not None and not test_window.pkmn_window:
             test_window.open_dynamic_window()
     except Exception as e:
