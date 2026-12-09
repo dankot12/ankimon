@@ -6,7 +6,7 @@ from ..functions.pokedex_functions import find_details_move
 import random
 
 class MoveSelectionDialog(QDialog):
-    def __init__(self, mainpokemon_attacks):
+    def __init__(self, mainpokemon_attacks, current_move=None):
         super().__init__()
 
         # Dialog settings
@@ -20,7 +20,7 @@ class MoveSelectionDialog(QDialog):
         self.setLayout(layout)
 
         # Add a title label
-        title_label = QLabel("Press a number (1-4) or click to select a move:")
+        title_label = QLabel("Pick a move (1-4). Your next flashcard round fires it:")
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title_label.setFont(QFont("Arial", 14, QFont.Weight.Bold))
         layout.addWidget(title_label)
@@ -29,7 +29,13 @@ class MoveSelectionDialog(QDialog):
         self.move_labels = []
         for index, move in enumerate(mainpokemon_attacks):
             move_detail = find_details_move(move)
-            move_label = QLabel(f"{index + 1}. {move_detail.get('name', move.capitalize())}({move_detail.get('basePower', 'Unknown')}): {move_detail.get('shortDesc', 'Unknown')}")
+            move_detail = move_detail or {}
+            marker = "\u25b6 " if move == current_move else ""
+            move_label = QLabel(
+                f"{marker}{index + 1}. {move_detail.get('name', move.capitalize())} "
+                f"[{move_detail.get('type', '?')}, {move_detail.get('category', '?')}, "
+                f"power {move_detail.get('basePower', '?')}]: {move_detail.get('shortDesc', '')}"
+            )
             move_label.setToolTip(f"{move_detail.get('desc', 'No description available')}")
             move_label.setFont(QFont("Arial", 12))
             move_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)

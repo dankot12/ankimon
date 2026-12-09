@@ -1,15 +1,15 @@
 {
     "battle.dmg_in_reviewer": "Enable a realistic damage display during reviews. Setting this to true allows wild Pokémon to counterattack when re-engaged.",
     "battle.automatic_battle": "Set automatic battle mode for wild Pokémon interactions when enemy HP is 0. \n[0: Disabled, 1: Auto-catch, 2: Auto-defeat (to gain XP), 3: Catch if NEW Pokémon (not in collection), otherwise defeat].",
+    "battle.mode": "How battles use your flashcards. 'study': your Pokemon attacks automatically; a round with no Again lands the hit, an Again makes it miss, and correct answers in a row charge Focus (3 = critical hit, 6 = act twice). 'command': same rules, but you choose the move (keys 1-4 in the Ankimon window, or Ankimon menu > Choose Next Move) and it is used every turn until you pick another.",
     "battle.cards_per_round": "Number of cards to review per round until the next battle action.",
     "battle.daily_average": "Set the amount of Cards you want to review per day.",
     "battle.card_max_time": "Goal of maximum amount of time needed to answer a card in seconds",
-
     "controls.pokemon_buttons": "Enable action buttons for Pokémon commands during reviews.",
     "controls.defeat_key": "Key for defeating Pokémon when its HP is 0. [A-Z]",
     "controls.catch_key": "Key for catching Pokémon when its HP is 0. [A-Z]",
     "controls.key_for_opening_closing_ankimon": "Key to open/close Ankimon interface with control/command key. Write the keys like 'Shift+N' you can also add things like Crlt, Shift, and multiple button combinations ",
-    "controls.allow_to_choose_moves": "Allows player to manually pick attack moves in battles with Keys 1-4 or fast click.",
+    "controls.allow_to_choose_moves": "Legacy switch, replaced by Battle Mode. If Battle Mode is empty, True means 'command'.",
     "gui.animate_time": "Enable small animation for Pokémon interactions. True shows animation when Pokémon take damage.",
     "gui.gif_in_collection": "Show GIFs instead of sprites in the collection view.",
     "gui.styling_in_reviewer": "Apply custom CSS styles to enhance reviewer visuals.",
@@ -42,5 +42,6 @@
     "misc.YouShallNotPass_Ankimon_News": "Prevent news pop-ups on Ankimon startup by setting this to true.",
     "misc.discord_rich_presence": "Discord Rich Presence for Ankimon showing in Discord 'Playing Ankimon'. Set to False to disable.",
     "misc.discord_rich_presence_text": "Set to 1 for Ankimon Quotes or set to 2 for showing what pokemon you are battle against or with",
-    "trainer.name": "Set the name of your trainer."
+    "trainer.name": "Set the name of your trainer.",
+    "battle.animation": "Emerald-style attack animation in the Ankimon window. 'normal' plays the full sequence (about 3 seconds a round), 'fast' plays it about twice as quickly, 'off' just updates the picture."
 }
