@@ -161,3 +161,12 @@ class TestStatusEffect:
         msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
         assert stat is None
         assert "no longer frozen" in msg
+
+
+def test_damage_matches_gen3_formula(monkeypatch):
+    # Level 5, power 40, Atk 52 vs Def 22, neutral type, no crit.
+    # ((2*5/5 + 2) * 40 * 52 / 22) / 50 + 2 = 9.58 before the 217-255 roll.
+    monkeypatch.setattr(random, "random", lambda: 0.99)
+    for _ in range(50):
+        dmg = calc_atk_dmg(5, 1, 40, 52, 22, ["Fire"], "normal", ["Water"], 1)
+        assert 8.1 <= dmg <= 9.6

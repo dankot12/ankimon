@@ -58,7 +58,9 @@ def calc_atk_dmg(level, critical, power, stat_atk, wild_stat_def, main_type, mov
         # random luck
         random_number = random.randint(217, 255)
         random_factor = random_number / 255
-        damage = (((((2 * level * critical) + 2) / 5) * power * stat_atk / wild_stat_def) + 2) / 50 * stab * eff * random_factor
+        # Gen 3 formula: ((2*L*crit/5 + 2) * P * A / D) / 50 + 2, then modifiers.
+        base = ((((2 * level * critical) / 5) + 2) * power * stat_atk / wild_stat_def) / 50 + 2
+        damage = base * stab * eff * random_factor
         # if main pkmn type = move type => damage * 1,5
         # if wild pokemon type x main pokemon type => 0.5 not very eff.; 1.0 eff.; 2 very eff.
         return damage
