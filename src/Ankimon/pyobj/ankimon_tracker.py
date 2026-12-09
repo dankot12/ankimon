@@ -38,6 +38,13 @@ class AnkimonTracker:
         self.card_ratings_count = {"Again": 0, "Hard": 0, "Good": 0, "Easy": 0}
         self.multiplier = 1
         self.streak = 0  #Streak for follow up right cards
+        # Battle: correct answers in a row that charge the Focus bar, whether
+        # the current battle round contained an "Again", and the move the
+        # player picked in Command Battle (None = random move).
+        self.focus = 0
+        self.round_had_again = False
+        self.chosen_move = None
+        self._rating_round_counter = 0
         self.streak_days = []  # List to track [date, streak]
         self.check_streak()
         self.main_pokemon = None
@@ -133,12 +140,15 @@ class AnkimonTracker:
         if answer == "again":
             self.again_count += 1
             self.streak = 0  # Reset streak if "again"
+            self.focus = 0
+            self.round_had_again = True
         elif answer in ["good", "hard", "easy"]:
             # Increment respective count and add to streak for valid answers
             count = getattr(self, f"{answer}_count")  # Get the current count
             count += 1  # Increment the count
             setattr(self, f"{answer}_count", count)  # Set the updated count back to the attribute
             self.streak += 1  # Increment streak
+            self.focus += 1
         else:
             raise ValueError("Invalid answer type")
 
@@ -152,8 +162,11 @@ class AnkimonTracker:
         # Stop the card timer after answering and calculate multiplier
         self.reset_card_timer()
 
-        # After 2 cards - set multiplier
-        if self.card_counter == 2:
+        # After 2 cards - set multiplier. This uses its own counter: it used to
+        # reset card_counter, so card_counter never got past 2 and the
+        # 100/200/300/500-card badges and random item drop never fired.
+        self._rating_round_counter += 1
+        if self._rating_round_counter >= 2:
             self.calc_multiply_card_rating()
 
     def check_achievements(self, total_reviews):
@@ -222,7 +235,7 @@ class AnkimonTracker:
         self.multiplier = multiply_sum / max_points
         # Reset card ratings count for next round
         self.card_ratings_count = {"Again": 0, "Hard": 0, "Good": 0, "Easy": 0}
-        self.card_counter = 0
+        self._rating_round_counter = 0
 
     def reset_timers(self):
         """Reset both the session and card timers."""

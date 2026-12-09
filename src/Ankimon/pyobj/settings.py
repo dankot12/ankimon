@@ -61,6 +61,12 @@ class Settings:
                 config[key] = default
                 changed = True
 
+        # Battle mode (added with Study/Command Battle). Players who had
+        # turned on manual move choice start in Command Battle.
+        if "battle.mode" not in config:
+            config["battle.mode"] = "command" if config.get("controls.allow_to_choose_moves", False) else "study"
+            changed = True
+
         # Check if "misc.leaderboard" exists; if not, add it
         if "misc.leaderboard" not in config:
             config["misc.leaderboard"] = False  # Add the new setting with its default value
@@ -85,6 +91,7 @@ class Settings:
                 "battle.dmg_in_reviewer": True,
                 "battle.automatic_battle": int(0),
                 "battle.cards_per_round": int(2),
+                "battle.mode": "study",
                 "battle.daily_average": int(100),
                 "battle.card_max_time": int(60),
 
