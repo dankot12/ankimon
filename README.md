@@ -38,19 +38,25 @@ Support my Caffeine Addiction (something that helps building this Addon):
 
 ## Moving from the original Ankimon
 
-This fork keeps the original save format, so players can bring their Pokemon, items, trainer and badges with them.
+Your Pokemon, items, trainer and badges carry over. Nothing is lost, and you do not need to copy any files by hand.
 
-1. Close Anki. Open **Tools > Add-ons**, select Ankimon and choose **View Files**. The original is usually installed under the number `1908235722`.
-2. Copy that folder's `user_files` folder (and `meta.json`, which holds your settings) somewhere safe.
-3. Disable or remove the original, then install this fork (see below). Only one version should be enabled at a time.
-4. Put your saved `user_files` into the fork's add-on folder, replacing the empty one, and start Anki.
+**Step 1: get the install file.** On this page click **Code > Download ZIP** and unzip it. Open the `src` folder, open the `Ankimon` folder inside it, and select everything inside (not the folder itself). Compress that selection into a zip, and rename the zip to `Ankimon.ankiaddon`.
 
-Notes:
-- Anki only keeps `user_files` on its own when an add-on is updated in place. Installing the fork as a new add-on means copying the folder by hand, as above.
-- The new gym journey saves to its own `journey.json`, created the first time you start it. The new gym badges (numbers 68 to 76) are added to your badge list when you earn them.
+**Step 2: install it over your current Ankimon.**
+1. Optional but wise: close Anki and copy your Ankimon folder somewhere safe as a backup. (In Anki, **Tools > Add-ons**, select Ankimon, **View Files** shows where it is.)
+2. In Anki, open **Tools > Add-ons > Install from file...** and choose `Ankimon.ankiaddon`.
+3. Restart Anki.
+
+That is all. This fork uses the same add-on ID as the original, so Anki treats it as an update to your existing Ankimon and keeps your saved `user_files`.
+
+**Checked:** an original Ankimon with a played save (7 Pokemon, 4 achievements, Machop as main) was updated this way. After restarting, the same Pokemon and achievements were there, and the new Gym Journey menu worked.
+
+Good to know:
+- The install file is large (about 550 MB) because it includes the sprites. That is normal.
+- A harmless line `An unexpected error occurred: unhashable type: 'dict'` may appear in Anki's console on start. It comes from the original add-on, not this fork.
+- The new gym journey saves to its own `journey.json`, created the first time you start it. The new gym badges (numbers 68 to 76) are added to your achievements when you earn them.
 - Animation and sound effects are on by default for new settings. If your saved settings already turn sound off, it stays off.
-
-**Installing this fork:** Anki cannot install from a GitHub link. Download the repository, zip the *contents* of `src/Ankimon/` (so `__init__.py` is at the top of the zip), rename it `Ankimon.ankiaddon`, and use **Tools > Add-ons > Install from file...**. Or clone the repository and link `src/Ankimon` into Anki's `addons21` folder under the name `Ankimon`.
+- **If you install it as a brand new add-on instead** (for example you removed the original first), your saves are not carried over. Copy these files from your old backup into the new add-on's `user_files` folder: `mypokemon.json`, `mainpokemon.json`, `items.json`, `badges.json`, `team.json`, `data.json`, `rate_this.json`. Do not replace the whole folder, because it also holds the game data and sprites.
 
 ## Screenshots
 <div style="display:flex;flex-wrap:wrap;justify-content:center;">
