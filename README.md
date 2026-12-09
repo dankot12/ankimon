@@ -36,6 +36,22 @@ Support my Caffeine Addiction (something that helps building this Addon):
 - **Backup Files:** Before updating the addon, ensure to copy your "mypokemon.json" and "mainpokemon.json" files to prevent data loss before any updates. Please check out my GitHub Ankimon Page before updating - I will let you know when an update is coming in.
 - **Compatibility:** Currently, Ankimon is **only compatible with PyQt6**. Updates for compatibility with other versions will be provided in the future.
 
+## Moving from the original Ankimon
+
+This fork keeps the original save format, so players can bring their Pokemon, items, trainer and badges with them.
+
+1. Close Anki. Open **Tools > Add-ons**, select Ankimon and choose **View Files**. The original is usually installed under the number `1908235722`.
+2. Copy that folder's `user_files` folder (and `meta.json`, which holds your settings) somewhere safe.
+3. Disable or remove the original, then install this fork (see below). Only one version should be enabled at a time.
+4. Put your saved `user_files` into the fork's add-on folder, replacing the empty one, and start Anki.
+
+Notes:
+- Anki only keeps `user_files` on its own when an add-on is updated in place. Installing the fork as a new add-on means copying the folder by hand, as above.
+- The new gym journey saves to its own `journey.json`, created the first time you start it. The new gym badges (numbers 68 to 76) are added to your badge list when you earn them.
+- Animation and sound effects are on by default for new settings. If your saved settings already turn sound off, it stays off.
+
+**Installing this fork:** Anki cannot install from a GitHub link. Download the repository, zip the *contents* of `src/Ankimon/` (so `__init__.py` is at the top of the zip), rename it `Ankimon.ankiaddon`, and use **Tools > Add-ons > Install from file...**. Or clone the repository and link `src/Ankimon` into Anki's `addons21` folder under the name `Ankimon`.
+
 ## Screenshots
 <div style="display:flex;flex-wrap:wrap;justify-content:center;">
   <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/d3d62c70-8473-407a-92b1-daf37817a9e6" alt="image" width="300" height="200">
