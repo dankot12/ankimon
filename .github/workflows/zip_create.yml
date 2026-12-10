@@ -16,7 +16,7 @@ jobs:
     - name: Download sprites directory
       run: |
         # Define the URL of the sprites directory on GitHub
-        SPRITES_URL="https://raw.githubusercontent.com/Unlucky-Life/ankimon/refs/heads/main/src/Ankimon/user_files/sprites/"
+        SPRITES_URL="https://raw.githubusercontent.com/dankot12/ankimon/refs/heads/main/src/Ankimon/user_files/sprites/"
         
         # Create a directory to store the sprites files
         mkdir -p sprites

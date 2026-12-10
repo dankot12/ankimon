@@ -410,7 +410,7 @@ online_connectivity = test_online_connectivity()
 try:           
     if online_connectivity and ssh != False:
         # URL of the file on GitHub
-        github_url = "https://raw.githubusercontent.com/Unlucky-Life/ankimon/main/update_txt.md"
+        github_url = "https://raw.githubusercontent.com/dankot12/ankimon/main/update_txt.md"
         # Path to the local file
         local_file_path = addon_dir / "updateinfos.md"
         # Read content from GitHub
@@ -1632,6 +1632,116 @@ def _run_pending_journey_advance():
         journey_advance_after_faint()
 
 
+from .functions import recovery
+
+recovery_path = mainpokemon_path.parent / "recovery.json"
+
+
+def _my_pokemon():
+    try:
+        with open(mypokemon_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _team_ids():
+    try:
+        with open(team_pokemon_path, "r", encoding="utf-8") as f:
+            return [m.get("individual_id") for m in json.load(f)]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _send_out(pokemon_data):
+    """Make this Pokemon the active one, fully healed, without the "you picked" pop-up."""
+    data = dict(pokemon_data)
+    data.pop("current_hp", None)
+    with open(str(mainpokemon_path), "w") as f:
+        json.dump([data], f, indent=2)
+    update_main_pokemon(main_pokemon, mainpokemon_path)
+    main_pokemon.hp = main_pokemon.current_hp = main_pokemon.max_hp
+    main_pokemon.battle_status = "fighting"
+
+
+def handle_player_faint(msg):
+    """Rest the fainted Pokemon and send out the next one."""
+    resting = recovery.load(recovery_path)
+    in_trainer_fight = journey.fight_active(journey_state)
+    fainted = main_pokemon.name.capitalize()
+    kind, replacement = recovery.faint(resting, main_pokemon.individual_id, _my_pokemon(),
+                                       _team_ids(), trainer_fight=in_trainer_fight)
+    recovery.save(recovery_path, resting)
+    if replacement is not None:
+        _send_out(replacement)
+    else:
+        main_pokemon.hp = main_pokemon.max_hp
+    name = main_pokemon.name.capitalize()
+    if kind == "switch":
+        msg += f"\n{fainted} needs {recovery.REST_CARDS} cards of rest. Go, {name}!"
+    elif kind == "wiped":
+        msg += f"\nEveryone was resting, so {name} got back up early."
+    tooltipWithColour(msg, "#E12939")
+    if in_trainer_fight and kind == "switch":
+        return  # the trainer battle carries on with your next Pokemon
+    journey_player_fainted()
+    new_pokemon()
+    main_pokemon.hp = main_pokemon.max_hp
+
+
+def recovery_tick():
+    """One card answered: everyone resting is a step closer to getting up."""
+    resting = recovery.load(recovery_path)
+    if not resting:
+        return
+    done = recovery.tick(resting)
+    recovery.save(recovery_path, resting)
+    if done:
+        names = [p["name"].capitalize() for p in _my_pokemon() if p.get("individual_id") in done]
+        if names:
+            tooltipWithColour(f"{', '.join(names)} recovered and can fight again!", "#6A4DAC")
+
+
+def revive_with_item(pokemon_data, parent=None, preferred=None):
+    """Pick an item from the bag to shorten a resting Pokemon's wait."""
+    pid = pokemon_data.get("individual_id")
+    name = pokemon_data.get("name", "Pokemon").capitalize()
+    resting = recovery.load(recovery_path)
+    if pid not in resting:
+        showInfo(f"{name} is not resting.")
+        return False
+    try:
+        with open(itembag_path, "r", encoding="utf-8") as f:
+            bag = json.load(f)
+    except (OSError, ValueError):
+        bag = []
+    usable = [i for i in bag if isinstance(i, dict) and recovery.item_value(i.get("item", ""))]
+    if not usable:
+        showInfo(f"You have no berries, potions or revives. {name} will be ready in {resting[pid]} cards.")
+        return False
+    usable.sort(key=lambda i: i["item"] != preferred)  # the item you clicked comes first
+    labels = []
+    for i in usable:
+        value = recovery.item_value(i["item"])
+        effect = "back right away" if value >= resting[pid] else f"{value} cards sooner"
+        labels.append(f"{i['item'].replace('-', ' ').title()} x{i['quantity']} ({effect})")
+    choice, ok = QInputDialog.getItem(parent or mw, f"Help {name} recover",
+                                      f"{name} needs {resting[pid]} more cards. Use:", labels, 0, False)
+    if not ok:
+        return False
+    item = usable[labels.index(choice)]
+    if not recovery.use_item(resting, pid, item["item"]):
+        return False
+    recovery.save(recovery_path, resting)
+    item["quantity"] -= 1
+    with open(itembag_path, "w") as f:
+        json.dump([i for i in bag if i is not item or i["quantity"] > 0], f)
+    play_effect_sound("HpHeal")
+    left = recovery.cards_left(resting, pid)
+    showInfo(f"{name} is ready to fight!" if not left else f"{name} will be ready in {left} cards.")
+    return True
+
+
 def journey_player_fainted():
     """Your Pokemon fainted in a journey battle: end the fight, keep the stage open."""
     global journey_message
@@ -1900,6 +2010,7 @@ last_turn_for_anim = None
 
 def on_review_card(*args):
     try:
+        recovery_tick()
         trainer_battle_active = activate_trainer_battle()
         if not trainer_battle_active and getattr(enemy_pokemon, "trainer_match_id", None):
             deactivate_trainer_battle()
@@ -2127,14 +2238,10 @@ def on_review_card(*args):
             cry_counter = 0
             play_sound()
         if main_pokemon.hp < 1:
-            msg = translator.translate("pokemon_fainted", enemy_pokemon_name=enemy_pokemon.name.capitalize(), main_pokemon_name=main_pokemon.name.capitalize())
+            fainted_name = main_pokemon.name.capitalize()  # the message is about your Pokemon
+            msg = translator.translate("pokemon_fainted", enemy_pokemon_name=fainted_name, pokemon_name=fainted_name)
             play_effect_sound("Fainted")
-            journey_player_fainted()
-            new_pokemon()
-            #mainpokemon_data()
-            main_pokemon.hp = main_pokemon.max_hp
-            color = "#E12939"
-            tooltipWithColour(msg, color)
+            handle_player_faint(msg)
         class Container(object):
             pass
         reviewer = Container()
@@ -2155,6 +2262,10 @@ def on_review_card(*args):
 gui_hooks.reviewer_did_answer_card.append(on_review_card)
 
 def MainPokemon(pokemon_data, main_pokemon = main_pokemon):
+    left = recovery.cards_left(recovery.load(recovery_path), pokemon_data.get("individual_id"))
+    if left:
+        showInfo(f"{str(pokemon_data.get('name')).capitalize()} fainted and is resting for {left} more cards.")
+        return
     # Capitalize the first letter of the Pokémon's name
     # Create a dictionary to store the Pokémon's data
     main_pokemon_data = []
@@ -2177,6 +2288,8 @@ def MainPokemon(pokemon_data, main_pokemon = main_pokemon):
         test_window.display_first_encounter()
 
 pokecollection_win = PokemonCollectionDialog(logger=logger, settings_obj=settings_obj, mainpokemon_function = MainPokemon, main_pokemon = main_pokemon)
+pokecollection_win.resting_function = lambda: recovery.load(recovery_path)
+pokecollection_win.revive_function = lambda data: revive_with_item(data, pokecollection_win)
 
 life_bar_injected = False
 
@@ -3662,88 +3775,6 @@ def battle_now():
 test_window = TestWindow(main_pokemon, enemy_pokemon, settings_obj)
 
 #Test window
-def rate_this_addon():
-    global rate_this
-    # Load rate data
-    with open(rate_path, "r", encoding="utf-8") as file:
-        rate_data = json.load(file)
-        rate_this = rate_data.get("rate_this", False)
-    
-    # Check if rating is needed
-    if not rate_this:
-        rate_window = QDialog()
-        rate_window.setWindowTitle("Please Rate this Addon!")
-        
-        layout = QVBoxLayout(rate_window)
-        
-        text_label = QLabel(rate_addon_text_label)
-        layout.addWidget(text_label)
-        
-        # Rate button
-        rate_button = QPushButton("Rate Now")
-        dont_show_button = QPushButton("I dont want to rate this addon.")
-
-        def support_button_click():
-            support_url = "https://ko-fi.com/unlucky99"
-            QDesktopServices.openUrl(QUrl(support_url))
-        
-        def thankyou_message():
-            thankyou_window = QDialog()
-            thankyou_window.setWindowTitle("Thank you !") 
-            thx_layout = QVBoxLayout(thankyou_window)
-            thx_label = QLabel(thankyou_message_text)
-            thx_layout.addWidget(thx_label)
-            # Support button
-            support_button = QPushButton("Support the Author")
-            support_button.clicked.connect(support_button_click)
-            thx_layout.addWidget(support_button)
-            thankyou_window.setModal(True)
-            thankyou_window.exec()
-        
-        def dont_show_this_button():
-            rate_window.close()
-            rate_data["rate_this"] = True
-            # Save the updated data back to the file
-            with open(rate_path, 'w') as file:
-                json.dump(rate_data, file, indent=4)
-            logger.log_and_showinfo("info",dont_show_this_button_text)
-
-        def rate_this_button():
-            rate_window.close()
-            rate_url = "https://ankiweb.net/shared/review/1908235722"
-            QDesktopServices.openUrl(QUrl(rate_url))
-            thankyou_message()
-            rate_data["rate_this"] = True
-            # Save the updated data back to the file
-            with open(rate_path, 'w') as file:
-                json.dump(rate_data, file, indent=4)
-                test_window.rate_display_item("potion")
-                # add item to item list
-                give_item("potion")
-        rate_button.clicked.connect(rate_this_button)
-        layout.addWidget(rate_button)
-
-        dont_show_button.clicked.connect(dont_show_this_button)
-        layout.addWidget(dont_show_button)
-        
-        # Support button
-        support_button = QPushButton("Support the Author")
-        support_button.clicked.connect(support_button_click)
-        layout.addWidget(support_button)
-        
-        # Make the dialog modal to wait for user interaction
-        rate_window.setModal(True)
-        
-        # Execute the dialog
-        rate_window.exec()
-
-
-if database_complete:
-    with open(badgebag_path, "r", encoding="utf-8") as json_file:
-        badge_list = json.load(json_file)
-        if len(badge_list) > 2:
-            rate_this_addon()
-
 #Badges needed for achievements:
 with open(badges_list_path, "r", encoding="utf-8") as json_file:
     badges = json.load(json_file)
@@ -4442,7 +4473,10 @@ class ItemWindow(QWidget):
         item_frame.addWidget(item_name_label)
 
         item_name = item_name.lower()
-        if item_name in self.hp_heal_items:
+        if item_name in recovery.REVIVES:
+            use_item_button = QPushButton("Revive a resting Pokemon")
+            use_item_button.clicked.connect(lambda _=False, item=item_name: self.Revive_Resting(item))
+        elif item_name in self.hp_heal_items:
             use_item_button = QPushButton("Heal Mainpokemon")
             hp_heal = self.hp_heal_items[item_name]
             use_item_button.clicked.connect(lambda: self.Check_Heal_Item(self.main_pokemon.name, hp_heal, item_name))
@@ -4541,6 +4575,18 @@ class ItemWindow(QWidget):
         
         self.write_item_file()
         self.renewWidgets()
+
+    def Revive_Resting(self, item_name=None):
+        resting = recovery.load(recovery_path)
+        waiting = [p for p in _my_pokemon() if p.get("individual_id") in resting]
+        if not waiting:
+            showInfo("None of your Pokemon are resting.")
+            return
+        labels = [f"{n}. {p['name'].capitalize()} Lv {p['level']} ({resting[p['individual_id']]} cards)"
+                  for n, p in enumerate(waiting, 1)]
+        choice, ok = QInputDialog.getItem(self, "Revive", "Which Pokemon?", labels, 0, False)
+        if ok and revive_with_item(waiting[labels.index(choice)], self, item_name):
+            self.renewWidgets()
 
     def Check_Heal_Item(self, prevo_name, heal_points, item_name):
         global achievments
@@ -4949,7 +4995,7 @@ if settings_obj.get("misc.discord_rich_presence",False) == True:
     from .functions.discord_function import *  # Import necessary functions for Discord integration
 
     client_id = '1319014423876075541'  # Replace with your actual client ID
-    large_image_url = "https://raw.githubusercontent.com/Unlucky-Life/ankimon/refs/heads/main/src/Ankimon/ankimon_logo.png"  # URL for the large image
+    large_image_url = "https://raw.githubusercontent.com/dankot12/ankimon/refs/heads/main/src/Ankimon/ankimon_logo.png"  # URL for the large image
     mw.ankimon_presence = DiscordPresence(client_id, large_image_url, ankimon_tracker_obj, logger, settings_obj)  # Establish connection and get the presence instance
 
     # Hook functions for Anki
@@ -4960,7 +5006,7 @@ if settings_obj.get("misc.discord_rich_presence",False) == True:
                 mw.ankimon_presence.start()
         else:
             client_id = '1319014423876075541'  # Replace with your actual client ID
-            large_image_url = "https://raw.githubusercontent.com/Unlucky-Life/ankimon/refs/heads/main/src/Ankimon/ankimon_logo.png"  # URL for the large image
+            large_image_url = "https://raw.githubusercontent.com/dankot12/ankimon/refs/heads/main/src/Ankimon/ankimon_logo.png"  # URL for the large image
             mw.ankimon_presence = DiscordPresence(client_id, large_image_url, ankimon_tracker_obj, logger, settings_obj)  # Establish connection and get the presence instance
             mw.ankimon_presence.loop = True
             mw.ankimon_presence.start()

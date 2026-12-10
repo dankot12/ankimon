@@ -18,7 +18,7 @@ def check_file_exists(folder, filename):
     file_path = os.path.join(folder, filename)
     return os.path.isfile(file_path)
 
-def test_online_connectivity(url='https://raw.githubusercontent.com/Unlucky-Life/ankimon/main/update_txt.md', timeout=5):
+def test_online_connectivity(url='https://raw.githubusercontent.com/dankot12/ankimon/main/update_txt.md', timeout=5):
     try:
         # Attempt to get the URL
         response = requests.get(url, timeout=timeout)
