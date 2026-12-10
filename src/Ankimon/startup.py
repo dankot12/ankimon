@@ -365,7 +365,7 @@ def _apply_first_enemy(enemy_info):
         nature,
     ) = enemy_info
 
-    enemy_pokemon.update_stats(
+    data = dict(
         name=name,
         id=id,
         level=level,
@@ -385,6 +385,16 @@ def _apply_first_enemy(enemy_info):
         ev_yield=ev_yield,
         shiny=shiny,
     )
+    # Gym Journey: keep an unfinished story fight across restarts, and bring
+    # over progress saved before the database.
+    try:
+        from . import journey_mode
+
+        journey_mode.setup()
+        journey_mode.apply_trainer_pokemon(data)
+    except Exception as e:
+        logger.log("error", f"Could not set up the Gym Journey: {e}")
+    enemy_pokemon.update_stats(**data)
     max_hp = enemy_pokemon.calculate_max_hp()
     enemy_pokemon.current_hp = max_hp
     enemy_pokemon.hp = max_hp

@@ -50,7 +50,7 @@ def receive_badge(badge_num, achievements):
     """Awards a badge and saves to database atomically."""
     # Build the collection
     badges_collection = []
-    for num in range(1, 69):
+    for num in range(1, 110):
         if achievements.get(str(num)) is True:
             badges_collection.append(int(num))
     badges_collection.append(badge_num)

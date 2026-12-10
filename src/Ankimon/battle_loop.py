@@ -323,6 +323,9 @@ def on_review_card(*args):
     try:
         # Uses a busy database refused on earlier turns.
         flush_unsaved_move_uses()
+        from . import journey_mode
+
+        journey_mode.tick()
         battle_sounds = settings_obj.get("audio.battle_sounds")
 
         ankimon_tracker_obj.cards_battle_round += 1

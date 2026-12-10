@@ -1316,6 +1316,10 @@ def new_pokemon(
         "ev_yield": ev_yield,
         "shiny": is_shiny,
     }
+    # Gym Journey: during a story fight the encounter is the trainer's Pokemon.
+    from .. import journey_mode
+
+    trainer_line = journey_mode.apply_trainer_pokemon(pokemon_data)
     pokemon.update_stats(**pokemon_data)
     max_hp = pokemon.calculate_max_hp()
     pokemon.current_hp = max_hp
@@ -1346,6 +1350,11 @@ def new_pokemon(
             test_window.display_first_encounter()
         except RuntimeError:
             pass
+
+    if trainer_line:
+        smart_switch_msg = (
+            f"{trainer_line} {smart_switch_msg}" if smart_switch_msg else trainer_line
+        )
 
     if smart_switch_msg:
         shown = False
@@ -1776,6 +1785,9 @@ def kill_pokemon(
             and getattr(services.main_pokemon, "individual_id", None) == origin_main_id
         )
 
+    from .. import journey_mode
+
+    journey_mode.note_wild_resolved()
     events.emit(
         "defeat",
         pokemon=enemy_pokemon.name,
@@ -1955,6 +1967,9 @@ def catch_pokemon(
     if collected_pokemon_ids is not None:
         collected_pokemon_ids.add(enemy_pokemon.id)  # Update cache
     save_caught_pokemon(enemy_pokemon, nickname, achievements)
+    from .. import journey_mode
+
+    journey_mode.note_wild_resolved()
     events.emit(
         "catch",
         pokemon=enemy_pokemon.name,
@@ -2047,6 +2062,19 @@ def handle_enemy_faint(
         return False
 
     events.emit("faint", who="enemy", pokemon=enemy_pokemon.name, id=enemy_pokemon.id)
+
+    from .. import journey_mode
+
+    if journey_mode.fight_active():  # trainer Pokemon are never caught
+        ankimon_tracker_obj.faint_processed = True
+        kill_pokemon(
+            main_pokemon, enemy_pokemon, evo_window, logger, achievements, trainer_card
+        )
+        journey_mode.advance_after_enemy_faint()
+        new_pokemon(enemy_pokemon, test_window, ankimon_tracker_obj, reviewer_obj)
+        main_pokemon.reset_bonuses()
+        ankimon_tracker_obj.general_card_count_for_battle = 0
+        return True
 
     auto_battle_setting = get_auto_battle_setting(settings_obj)
 
@@ -2277,7 +2305,13 @@ def handle_main_pokemon_faint(
         else:
             db.save_pokemon(stored)
 
-    if spawn_replacement:
+    from .. import journey_mode
+
+    # Rest the fainted Pokemon and send out the next one. A story fight carries
+    # on against the same enemy as long as someone in your party can stand.
+    fight_continues = journey_mode.on_main_faint(main_pokemon)
+
+    if spawn_replacement and not fight_continues:
         new_pokemon(
             enemy_pokemon, test_window, ankimon_tracker_obj, reviewer_obj
         )  # Show a new random Pokémon

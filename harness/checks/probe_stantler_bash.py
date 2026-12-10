@@ -189,8 +189,13 @@ class StantlerBash(_StantlerProbe):
         self.answer(7)  # A good review: Snorlax does not strike back.
         # On "again" the faster Snorlax strikes first: Stantler faints before
         # it can use Bash, so nothing counts.
-        events = self.answer(7, grade="again", branch="prevented")
+        stantler = self.player.individual_id
+        events = self.play("prevented", "again")
         self.assertIn(("faint", "main"), [(e["type"], e.get("who")) for e in events])
+        # The fainted Stantler now rests and the caught Pokemon steps in; the
+        # saved count must survive on Stantler's own record.
+        self.assertNotEqual(self.player.individual_id, stantler)
+        self.assertEqual(self.db.get_pokemon(stantler).get("evo_condition", 0), 7)
 
     def test_a_level_up_on_the_twentieth_use_offers_only_once(self):
         from Ankimon.functions.pokemon_functions import find_experience_for_level

@@ -93,7 +93,10 @@ def cycle_team_pokemon():
             tooltip("Team cycling is disabled (set rotation limit > 1 in Team Select)")
             return
 
-        team_ids = get_team_pokemon_list()
+        from . import journey_mode
+
+        resting = journey_mode.load_resting()  # fainted Pokemon sit out
+        team_ids = [i for i in get_team_pokemon_list() or [] if str(i) not in resting]
         if not team_ids or len(team_ids) < 2:
             tooltip("Not enough team members to cycle (need at least 2)")
             return

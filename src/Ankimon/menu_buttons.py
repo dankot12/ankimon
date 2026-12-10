@@ -173,6 +173,26 @@ def create_menu_actions(
         ankimon_window_action.setShortcut(QKeySequence(f"{ankimon_key}"))
         qconnect(ankimon_window_action.triggered, test_window.open_dynamic_window)
 
+        # Gym Journey and fainting recovery
+        from . import journey_mode
+
+        def _challenge_next():
+            if journey_mode.start_fight():
+                if mw.state != "review":
+                    mw.moveToState("review")
+                if not test_window.isVisible():
+                    test_window.open_dynamic_window()
+
+        for label, handler in (
+            ("Gym Journey: Challenge Next", _challenge_next),
+            ("Gym Journey: Progress", journey_mode.show_progress),
+            ("Help a Pokemon Recover", journey_mode.revive_dialog),
+        ):
+            journey_action = QAction(label, mw)
+            journey_action.setMenuRole(QAction.MenuRole.NoRole)
+            qconnect(journey_action.triggered, lambda _=False, run=handler: run())
+            game_menu.addAction(journey_action)
+
         # Item Bag — unified web shell, Items screen on the owned (Bag) view.
         itembag_action = QAction(mw.translator.translate("itembag_button"), mw)
         itembag_action.setMenuRole(QAction.MenuRole.NoRole)

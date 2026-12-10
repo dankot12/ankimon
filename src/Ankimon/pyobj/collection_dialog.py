@@ -78,6 +78,17 @@ def MainPokemon(
     if _main_faint_pending_for(main_pokemon, pokemon_data.get("individual_id")):
         return
 
+    from .. import journey_mode
+
+    left = journey_mode.load_resting().get(str(pokemon_data.get("individual_id")))
+    if left:
+        logger.log_and_showinfo(
+            "info",
+            f"{str(pokemon_data.get('name', 'That Pokemon')).capitalize()} fainted and is "
+            f"resting for {left} more cards. Use Ankimon > Game > Help a Pokemon Recover.",
+        )
+        return
+
     db = mw.ankimon_db
     outgoing_id = getattr(main_pokemon, "individual_id", None)
 

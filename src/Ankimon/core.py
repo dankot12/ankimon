@@ -118,7 +118,7 @@ def build_core() -> SimpleNamespace:
     ankimon_tracker_obj.set_enemy_pokemon(enemy_pokemon)
 
     achievements = populate_achievements_from_badges(
-        {str(i): False for i in range(1, 69)}
+        {str(i): False for i in range(1, 110)}
     )
 
     services.populate(

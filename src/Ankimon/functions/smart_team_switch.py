@@ -174,7 +174,11 @@ def _team_ids(settings):
     except (TypeError, ValueError):
         count = 3
     team = services.db.get_team() or []
-    return [e.get("individual_id") for e in team[:max(count, 1)] if e.get("individual_id")]
+    ids = [e.get("individual_id") for e in team[:max(count, 1)] if e.get("individual_id")]
+    from .. import journey_mode
+
+    resting = journey_mode.load_resting()  # fainted Pokemon sit out
+    return [i for i in ids if str(i) not in resting]
 
 
 def _switch_to(main_pokemon, incoming_id, data, settings):
