@@ -4,9 +4,9 @@ Study your Anki flashcards, and your Pokemon fight. This edition turns that into
 
 ## Thank you
 
-This project is built on [**Ankimon**](https://github.com/Unlucky-Life/ankimon), created by [Unlucky-Life](https://github.com/Unlucky-Life) and its contributors. The catching, collecting, training and the whole idea of Pokemon living inside Anki are their work. Thank you for making it and for sharing the code. It is used here under the license in [LICENSE](LICENSE).
+This project is built on [**Ankimon**](https://github.com/Unlucky-Life/ankimon), created by [Unlucky-Life](https://github.com/Unlucky-Life), and on the [experimental community build](https://github.com/h0tp-ftw/ankimon) by h0tp-ftw and its contributors. The catching, collecting, training, the battle system and the whole idea of Pokemon living inside Anki are their work. Thank you for making it and for sharing the code. It is used here under the license in [LICENSE](LICENSE).
 
-## What is different from the original
+## What this edition adds
 
 ### A story to play through
 - **Prologue:** Professor Birch hands you a stack of flashcards, because Pokemon in this region only respond to correct answers.
@@ -14,6 +14,8 @@ This project is built on [**Ankimon**](https://github.com/Unlucky-Life/ankimon),
 - **Gym Badges** are saved to your achievements as you win them.
 - **Wild encounters in between:** 25 to 30 wild Pokemon before the next challenger is ready.
 - **Losing is not the end:** the stage stays open and you can try again.
+
+Winning a gym gives you its badge and an evolution stone for your Item Bag.
 
 ### It never ends
 After you become Champion a new tour starts, stronger than the last, with its own storyline. Five arcs rotate:
@@ -28,47 +30,40 @@ Later tours cast rivals from a pool of 25 and shuffle who sits in the Elite Four
 - In a story fight you can use your party of six (your chosen team first, then your highest levels).
 - You are never stuck: if everyone is resting, the closest one gets back up. With only one Pokemon, it recovers instantly.
 
-### Battles
-- Choose your Pokemon's next move.
-- Answer "Again" and your attack misses. Answer correctly in a row for guaranteed critical hits, and eventually two attacks in one turn.
-- Animated battle window and sound effects, on by default.
+### Your cards decide the battle
+- Get a whole round right and your move lands, with a 50% chance to dodge the enemy.
+- Press "Again" once and your Pokemon misses, and the enemy hits you.
+- Pick your move with the buttons under the battle window (keys 1-4 or X/Y/A/B there, Shift+X/Y/A/B while reviewing, Shift+H for details). Without a pick, the game chooses.
+- The same window has the **Gym Journey** button that shows your progress and starts the next story fight.
 
-### Removed
-Donation links, the rating pop-up and the links to the original project's community pages.
+### Streaks hit harder
+- **3 correct answers in a row:** your next attack is a critical hit.
+- **6 in a row:** your Pokemon attacks twice.
+- Pressing "Again" resets the streak.
+
+### Emerald-style battle animation
+Open the Ankimon window to watch each turn: lunges, move effects, draining HP bars and fainting. Set `battle.animation` to `fast` or `off` if you prefer.
+
+### Also different
+Sound effects are on by default. Donation links, the rating pop-up and community chat links are gone. Updates come from this repository.
 
 ## Playing
 
-Everything is in the **Ankimon** menu under **Game**:
-- **Battle Now** starts studying your current deck.
-- **Choose Next Move** picks your attack.
+Everything new is in the **Ankimon** menu under **Game**:
 - **Gym Journey: Challenge Next** starts the next story fight.
 - **Gym Journey: Progress** shows how far you are.
+- **Help a Pokemon Recover** spends a berry, potion or revive on a resting Pokemon.
 
-To use an item on a resting Pokemon, open your Pokemon collection and click **Use item to recover**.
+To pick your own attacks, turn on move choosing in the Ankimon settings. **Smart Battle** picks moves and switches your team for you.
 
-## Install (or move from the original Ankimon)
+## Install (or move from an older Ankimon)
 
-If you already play Ankimon, your Pokemon, items, trainer and badges carry over. Nothing is lost, and you do not need to copy any files by hand.
+**Back up first.** On the first start your save is converted to a database. In Anki, open **Tools > Add-ons**, select Ankimon, click **View Files**, close Anki, and copy that folder somewhere safe.
 
-**Step 1: get the install file.** On this page click **Code > Download ZIP** and unzip it. Open the `src` folder, open the `Ankimon` folder inside it, and select everything inside (not the folder itself). Compress that selection into a zip, and rename the zip to `Ankimon.ankiaddon`.
+Download **Ankimon.ankiaddon** from the [latest release](https://github.com/dankot12/ankimon/releases/latest).
 
-**Step 2: install it over your current Ankimon.**
-1. Optional but wise: close Anki and copy your Ankimon folder somewhere safe as a backup. (In Anki, **Tools > Add-ons**, select Ankimon, **View Files** shows where it is.)
-2. In Anki, open **Tools > Add-ons > Install from file...** and choose `Ankimon.ankiaddon`.
-3. Restart Anki.
-
-That is all. This edition uses the same add-on ID as the original, so Anki treats it as an update to your existing Ankimon and keeps your saved `user_files`.
-
-**Checked:** an original Ankimon with a played save (7 Pokemon, 4 achievements, Machop as main) was updated this way. After restarting, the same Pokemon and achievements were there, and the new Gym Journey menu worked.
-
-Good to know:
-- The install file is large (about 550 MB) because it includes the sprites. That is normal.
-- A harmless line `An unexpected error occurred: unhashable type: 'dict'` may appear in Anki's console on start. It comes from the original add-on, not this edition.
-- The new gym journey saves to its own `journey.json`, created the first time you start it. The new gym badges (numbers 68 to 76) are added to your achievements when you earn them.
-- Animation and sound effects are on by default for new settings. If your saved settings already turn sound off, it stays off.
-- **If you install it as a brand new add-on instead** (for example you removed the original first), your saves are not carried over. Copy these files from your old backup into the new add-on's `user_files` folder: `mypokemon.json`, `mainpokemon.json`, `items.json`, `badges.json`, `team.json`, `data.json`, `rate_this.json`. Do not replace the whole folder, because it also holds the game data and sprites.
+In Anki choose **Tools > Add-ons > Install from file...**, pick `Ankimon.ankiaddon` (or just double-click it) and restart. It uses the same add-on ID as the original, so your saved `user_files` are kept. Sprites are downloaded the first time you start it.
 
 ## Notes
-- Requires an Anki version with PyQt6.
 - Found a bug? Open an [issue](https://github.com/dankot12/ankimon/issues).
 - Pokemon is the property of Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial fan project.

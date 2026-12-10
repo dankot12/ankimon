@@ -100,12 +100,12 @@ With these improvements, trainers can enjoy a more polished, streamlined, and fe
 
 ### 📢 **Having Issues? Let Us Know!** 📢
 
-If you encounter any new issues with the update, please report them on GitHub instead of downvoting: [GitHub Issues](https://github.com/dankot12/ankimon/issues)
-https://github.com/dankot12/ankimon/issues
+If you encounter any new issues with the update, please report them on GitHub instead of downvoting: [GitHub Issues](https://github.com/Unlucky-Life/ankimon/issues)
+https://github.com/Unlucky-Life/ankimon/issues
 
 ### 💡 **Have Ideas? We Want to Hear Them!** 💡
 
-If you have any awesome ideas or suggestions for Ankimon, share them on our discussion page: [Discussion Page](https://github.com/dankot12/ankimon/discussions/2)
-https://github.com/dankot12/ankimon/discussions/2
+If you have any awesome ideas or suggestions for Ankimon, share them on our discussion page: [Discussion Page](https://github.com/Unlucky-Life/ankimon/discussions/2)
+https://github.com/Unlucky-Life/ankimon/discussions/2
 
 Copyright © 2024 Unlucky-Life on GitHub. All rights reserved.

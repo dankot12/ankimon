@@ -1,0 +1,121 @@
+name: Harness
+
+# Headless validation on every PR + pushes to main. Free on public repos (standard runners).
+# Three jobs:
+#   tier1 — fast logic gate + a functionality sweep that drives many parts of the game and
+#           fails on any crash (an `error` event). No Qt.
+#   tier2 — boots and *plays* the REAL add-on with offscreen Qt (WebEngine may be stubbed).
+#   tier2_webengine — exercises Settings, reviewer HUD styling and the mobile
+#                     replay in real Chromium.
+# (The harness core needs only `requests` beyond stdlib; Tier 2 uses harness requirements.)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tier1:
+    name: Tier 1 — logic gate + functionality sweep (no Qt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install harness deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+      - name: Gate (import probes + smoke play-through + regression test)
+        run: python3 harness/check.py
+      - name: Functionality sweep (drive many parts; any crash → an `error` event → fail)
+        run: |
+          python3 harness/scenarios/economy.py
+          python3 harness/scenarios/longrun.py 3000
+
+  tier2:
+    name: Tier 2 — real add-on, offscreen Qt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: System deps (Qt + xvfb)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            xvfb libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 \
+            libxcb-cursor0 x11-utils libegl1 libpulse0 libnss3 libasound2t64 libva2 libva-drm2
+      - name: Python deps (real PyQt6 harness)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r harness/requirements-tier2.txt
+      - name: Boot + play the REAL add-on (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          xvfb-run -a python3 -m harness.checks.probe_real_boot
+          xvfb-run -a python3 -m harness.checks.probe_real_play
+          xvfb-run -a python3 -m harness.checks.probe_real_tooltip_cleanup
+          xvfb-run -a python3 -m harness.checks.probe_real_ev_items
+          xvfb-run -a python3 -m harness.checks.probe_real_potion_hp
+          xvfb-run -a python3 -m harness.checks.probe_real_battle_healing
+          xvfb-run -a python3 -m harness.checks.probe_real_active_levelup_engine_hp
+          xvfb-run -a python3 -m harness.checks.probe_real_swap_deferred_faint
+          xvfb-run -a python3 -m harness.checks.probe_real_swap_back_hp
+          xvfb-run -a python3 -m harness.checks.probe_real_ev_item_sync
+          xvfb-run -a python3 -m harness.scenarios.monthly_challenge
+          xvfb-run -a python3 -m harness.checks.probe_real_recent_merges
+          xvfb-run -a python3 -m harness.checks.probe_real_migration
+          xvfb-run -a python3 -m harness.checks.probe_real_move_selection
+          xvfb-run -a python3 -m harness.checks.probe_real_save_import
+          xvfb-run -a python3 tests/proofs/proof_recovery_safety_tier2.py
+          xvfb-run -a python3 -m harness.checks.probe_real_tm_learnsets
+          xvfb-run -a python3 -m harness.checks.probe_real_evolution_sprites
+
+  tier2_webengine:
+    name: Tier 2 WebEngine — Settings, backups + reviewer HUD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: System deps (Chromium + xvfb)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            xvfb x11-utils libegl1 libgbm1 libnss3 libpulse0 libasound2t64 \
+            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 \
+            libxcb-cursor0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libxtst6
+      - name: Python deps (real PyQt6 + WebEngine)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r harness/requirements-webengine.txt
+      - name: Load, edit, and save through the real Settings browser
+        env:
+          QT_QPA_PLATFORM: xcb
+          QTWEBENGINE_DISABLE_SANDBOX: '1'
+          QTWEBENGINE_CHROMIUM_FLAGS: --no-sandbox --disable-gpu --disable-dev-shm-usage
+        run: |
+          xvfb-run -a python3 -m harness.checks.probe_real_webengine
+          xvfb-run -a python3 -m harness.checks.probe_real_item_evolutions
+          xvfb-run -a python3 -m harness.checks.probe_real_item_picker_names
+          xvfb-run -a python3 -m harness.checks.probe_real_item_sprites
+          xvfb-run -a python3 -m harness.checks.probe_real_hud_css
+          xvfb-run -a python3 -m harness.checks.probe_real_caught_history
+          xvfb-run -a python3 -m harness.checks.probe_real_backup_manager
+          xvfb-run -a python3 -m harness.checks.probe_real_mobile_replay

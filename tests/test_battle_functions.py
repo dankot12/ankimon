@@ -1,172 +1,119 @@
-import random
-
+import sys
+import types
 import pytest
+from pathlib import Path
+from unittest.mock import MagicMock
 
-from Ankimon.functions.battle_functions import (
-    calc_atk_dmg,
-    calculate_hp,
-    get_effectiveness,
-    status_effect,
-)
-from Ankimon.pyobj.pokemon_obj import PokemonObject
+_src = Path(__file__).parent.parent / "src"
+for _pkg in ("Ankimon", "Ankimon.functions"):
+    _mod = types.ModuleType(_pkg)
+    _mod.__path__ = [str(_src / _pkg.replace(".", "/"))]
+    _mod.__package__ = _pkg
+    sys.modules[_pkg] = _mod
+
+if "Ankimon" in sys.modules and "Ankimon.functions" in sys.modules:
+    setattr(sys.modules["Ankimon"], "functions", sys.modules["Ankimon.functions"])
+
+sys.modules["aqt"] = MagicMock()
+sys.modules["aqt.qt"] = MagicMock()
+sys.modules["aqt.utils"] = MagicMock()
+
+from Ankimon.functions.battle_functions import validate_pokemon_status
 
 
-def make_pokemon(**overrides):
-    kwargs = dict(
-        name="Bulbasaur",
-        id=1,
-        level=10,
-        type=["Grass"],
-        stats={"hp": 45, "atk": 49, "def": 49, "spa": 65, "spd": 65, "spe": 45},
-        ev={"hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0},
-        iv={"hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0},
-        battle_status="fighting",
+class MockPokemon:
+    def __init__(self, hp, battle_status):
+        self.hp = hp
+        self.battle_status = battle_status
+
+
+def test_validate_pokemon_status_fainted_hp_0():
+    poke = MockPokemon(0, "fighting")
+    assert validate_pokemon_status(poke) == "fainted"
+
+
+def test_validate_pokemon_status_healed():
+    poke = MockPokemon(50, "fainted")
+    assert validate_pokemon_status(poke) == "fighting"
+
+
+def test_validate_pokemon_status_normal():
+    poke = MockPokemon(50, "fighting")
+    assert validate_pokemon_status(poke) == "fighting"
+
+
+@pytest.mark.parametrize("raw", [None, "", "Fighting", "  FIGHTING  "])
+def test_validate_pokemon_status_tolerates_unnormalized_status(raw):
+    """PokemonObject.update_stats() writes the database row straight onto the
+    attribute, so battle_status can arrive as None or capitalised. battle_loop
+    calls this every turn, so it must not raise."""
+    assert validate_pokemon_status(MockPokemon(50, raw)) == "fighting"
+
+
+@pytest.mark.parametrize("raw, expected", [("  PAR  ", "par"), ("Fainted", "fainted")])
+def test_validate_pokemon_status_preserves_padded_or_capitalised_real_status(raw, expected):
+    """Normalising must not turn a real status into "fighting": a padded "  par  "
+    is still paralysed, and a capitalised "Fainted" at 0 HP is still fainted."""
+    hp = 0 if expected == "fainted" else 50
+    assert validate_pokemon_status(MockPokemon(hp, raw)) == expected
+
+
+def test_validate_pokemon_status_without_the_attribute():
+    class Bare:
+        hp = 50
+
+    assert validate_pokemon_status(Bare()) == "fighting"
+
+
+class _Holder:
+    """Enough of a PokemonObject for the effect messages to name it."""
+
+    def __init__(self, name, held_item=None):
+        self.display_name = name
+        self.name = name
+        self.held_item = held_item
+
+
+def _effects(changes, main=None, enemy=None):
+    from Ankimon.functions.battle_functions import _process_battle_effects
+
+    return _process_battle_effects(
+        [], None, main_pokemon=main, enemy_pokemon=enemy, changes=changes,
     )
-    kwargs.update(overrides)
-    return PokemonObject(**kwargs)
 
 
-def test_pokemon_defaults_are_constructible():
-    pokemon = PokemonObject()
-    assert pokemon.max_hp > 0
-    assert pokemon.hp == pokemon.max_hp
+def test_a_spent_held_item_is_announced_with_the_name_the_player_knows():
+    """The engine id has the hyphen stripped; the holder still has the real one.
+
+    Without this the only thing a Cell Battery holder sees is an unattributed
+    stat change, and every screen that shows the held item still shows it.
+    """
+    messages = _effects(
+        [
+            {"key": "user.active.attack_boost", "before": 0, "after": 1},
+            {"key": "user.active.item", "before": "cellbattery", "after": None},
+        ],
+        main=_Holder("Snorlax", held_item="cell-battery"),
+    )
+
+    assert any("Cell Battery" in message and "Snorlax" in message
+               for message in messages), messages
 
 
-def test_pokemon_preserves_zero_current_hp():
-    assert PokemonObject(current_hp=0).current_hp == 0
+def test_an_item_arriving_is_not_reported_as_one_being_used_up():
+    """Thief, Trick and a switch-in all change this key the other way."""
+    messages = _effects(
+        [{"key": "opponent.active.item", "before": None, "after": "leftovers"}],
+        enemy=_Holder("Rattata"),
+    )
+
+    assert not any("used up" in message for message in messages), messages
 
 
-class TestGetEffectiveness:
-    def test_super_effective(self):
-        # Water vs Fire is super effective (2x)
-        assert get_effectiveness("water", ["Fire"]) == 2
+def test_a_spent_item_is_named_from_the_engine_id_when_the_holder_has_moved_on():
+    messages = _effects(
+        [{"key": "opponent.active.item", "before": "absorbbulb", "after": None}],
+        enemy=_Holder("Rattata", held_item="oran-berry"),
+    )
 
-    def test_not_very_effective(self):
-        # Fire vs Water is not very effective (0.5x)
-        assert get_effectiveness("fire", ["Water"]) == 0.5
-
-    def test_neutral(self):
-        assert get_effectiveness("normal", ["Normal"]) == 1
-
-    def test_dual_type_multiplies(self):
-        # Electric vs Water/Flying: 2x * 2x = 4x
-        assert get_effectiveness("electric", ["Water", "Flying"]) == 4
-
-
-class TestCalcAtkDmg:
-    def test_returns_nonnegative_damage(self):
-        random.seed(0)
-        dmg = calc_atk_dmg(
-            level=10, critical=1, power=40, stat_atk=50, wild_stat_def=50,
-            main_type=["Grass"], move_type="grass", wild_type=["Water"], critRatio=1,
-        )
-        assert dmg > 0
-
-    def test_none_power_treated_same_as_zero_power(self):
-        random.seed(0)
-        none_dmg = calc_atk_dmg(
-            level=10, critical=1, power=None, stat_atk=50, wild_stat_def=50,
-            main_type=["Grass"], move_type="grass", wild_type=["Water"], critRatio=1,
-        )
-        random.seed(0)
-        zero_dmg = calc_atk_dmg(
-            level=10, critical=1, power=0, stat_atk=50, wild_stat_def=50,
-            main_type=["Grass"], move_type="grass", wild_type=["Water"], critRatio=1,
-        )
-        assert none_dmg == zero_dmg
-
-    def test_stab_increases_damage(self):
-        random.seed(1)
-        stab_dmg = calc_atk_dmg(10, 1, 40, 50, 50, ["Grass"], "grass", ["Normal"], 1)
-        random.seed(1)
-        no_stab_dmg = calc_atk_dmg(10, 1, 40, 50, 50, ["Fire"], "grass", ["Normal"], 1)
-        assert stab_dmg > no_stab_dmg
-
-    def test_crit_ratio_4_always_crits(self):
-        # critRatio > 3 forces a 100% crit chance path (still probabilistic on the
-        # "critical" multiplier itself being applied) - just assert it doesn't error
-        # and produces a positive result across repeated rolls.
-        for seed in range(5):
-            random.seed(seed)
-            dmg = calc_atk_dmg(10, 1, 40, 50, 50, ["Grass"], "grass", ["Water"], 4)
-            assert dmg >= 0
-
-
-class TestCalculateHp:
-    def test_higher_level_gives_more_hp(self):
-        low = calculate_hp(45, 5, {"hp": 0}, {"hp": 0})
-        high = calculate_hp(45, 50, {"hp": 0}, {"hp": 0})
-        assert high > low
-
-    def test_hp_is_int(self):
-        assert isinstance(calculate_hp(45, 10, {"hp": 0}, {"hp": 0}), int)
-
-
-class TestStatusEffect:
-    def test_returns_stats_not_undefined_name(self):
-        # Regression test for the confirmed bug: status_effect used to return
-        # the undefined name `battle_stats` instead of the local `stats`.
-        pokemon = make_pokemon(battle_status="fighting")
-        move = {"type": "normal", "target": "normal"}
-        msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=2, msg="", acc=100)
-        assert stats == pokemon._battle_stats
-
-    def test_paralysis_reduces_speed_and_can_prevent_move(self):
-        pokemon = make_pokemon(battle_status="par")
-        move = {"type": "normal", "target": "normal"}
-        random.seed(0)
-        msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
-        assert stats["spe"] == pytest.approx(pokemon.stats["spe"] * 0.5)
-        assert "speed is reduced" in msg
-
-    def test_sleep_counts_down_then_wakes(self):
-        pokemon = make_pokemon(battle_status="slp")
-        move = {"type": "normal", "target": "normal"}
-        msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=2, msg="", acc=100)
-        assert stat == "slp"
-        assert "asleep" in msg
-
-        msg2, acc2, stat2, stats2 = status_effect(pokemon, move, slp_counter=1, msg="", acc=100)
-        assert stat2 is None
-        assert "no longer asleep" in msg2
-
-    def test_burn_deals_damage_over_time(self):
-        # Regression test: burn/poison/toxic used to compute damage into a
-        # local `hp` variable that was never written back to the Pokemon.
-        pokemon = make_pokemon(battle_status="brn")
-        starting_hp = pokemon.hp
-        move = {"type": "normal", "target": "normal"}
-        status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
-        assert pokemon.hp < starting_hp
-
-    def test_poison_deals_damage_over_time(self):
-        pokemon = make_pokemon(battle_status="psn")
-        starting_hp = pokemon.hp
-        move = {"type": "normal", "target": "normal"}
-        status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
-        assert pokemon.hp < starting_hp
-
-    def test_toxic_deals_damage_and_becomes_poison(self):
-        pokemon = make_pokemon(battle_status="tox")
-        starting_hp = pokemon.hp
-        move = {"type": "normal", "target": "normal"}
-        msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
-        assert pokemon.hp < starting_hp
-        assert stat == "psn"
-
-    def test_freeze_thaws_on_fire_move(self):
-        pokemon = make_pokemon(battle_status="frz")
-        move = {"type": "fire", "target": "normal"}
-        random.seed(0)
-        msg, acc, stat, stats = status_effect(pokemon, move, slp_counter=0, msg="", acc=100)
-        assert stat is None
-        assert "no longer frozen" in msg
-
-
-def test_damage_matches_gen3_formula(monkeypatch):
-    # Level 5, power 40, Atk 52 vs Def 22, neutral type, no crit.
-    # ((2*5/5 + 2) * 40 * 52 / 22) / 50 + 2 = 9.58 before the 217-255 roll.
-    monkeypatch.setattr(random, "random", lambda: 0.99)
-    for _ in range(50):
-        dmg = calc_atk_dmg(5, 1, 40, 52, 22, ["Fire"], "normal", ["Water"], 1)
-        assert 8.1 <= dmg <= 9.6
+    assert any("Absorbbulb" in message for message in messages), messages

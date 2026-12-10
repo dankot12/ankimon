@@ -1,0 +1,1028 @@
+[
+    {
+        "code": "MONTHLY-2025-09-BIDOOF",
+        "month": "September 2025",
+        "description": "The almighty God Pokémon, Bidoof, is here for the September 2025 challenge!",
+        "previous_challenge_individual_id": "e5d795db-102c-4119-bd5c-53bf556d09eb",
+        "defeat_threshold": 100,
+        "pokemon": {
+            "name": "Bidoof",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 399,
+            "ability": "Simple",
+            "type": [
+                "Normal"
+            ],
+            "stats": {
+                "hp": 59,
+                "atk": 45,
+                "def": 40,
+                "spa": 35,
+                "spd": 40,
+                "spe": 31,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 1,
+                "atk": 15,
+                "def": 13,
+                "spa": 15,
+                "spd": 23,
+                "spe": 26
+            },
+            "attacks": [
+                "Growl",
+                "Rollout"
+            ],
+            "base_experience": 50,
+            "current_hp": 59,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2025-09-03 05:00:12",
+            "individual_id": "ad461cb3-67f0-41bd-b66f-3a3b67db37b7",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2025-10-GASTLY",
+        "month": "October 2025",
+        "description": "A spooky challenge for October 2025, featuring Gastly!",
+        "previous_challenge_individual_id": "ad461cb3-67f0-41bd-b66f-3a3b67db37b7",
+        "defeat_threshold": 150,
+        "pokemon": {
+            "name": "Gastly",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 92,
+            "ability": "Levitate",
+            "type": [
+                "Ghost",
+                "Poison"
+            ],
+            "stats": {
+                "hp": 30,
+                "atk": 35,
+                "def": 30,
+                "spa": 100,
+                "spd": 35,
+                "spe": 80,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 18,
+                "atk": 17,
+                "def": 12,
+                "spa": 13,
+                "spd": 7,
+                "spe": 18
+            },
+            "attacks": [
+                "Confuse ray",
+                "Lick"
+            ],
+            "base_experience": 62,
+            "current_hp": 30,
+            "growth_rate": "medium-slow",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2025-09-29 14:42:51",
+            "individual_id": "c603d760-d637-4534-92ae-e0d89b15786f",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2025-11-PSYDUCK",
+        "month": "November 2025",
+        "description": "Confused? So is Psyduck! It's about concentrating under pressure, turning that confusion into destruction 😎",
+        "previous_challenge_individual_id": "c603d760-d637-4534-92ae-e0d89b15786f",
+        "defeat_threshold": 150,
+        "pokemon": {
+            "name": "Psyduck",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 54,
+            "ability": "Damp",
+            "type": [
+                "Water"
+            ],
+            "stats": {
+                "hp": 50,
+                "atk": 52,
+                "def": 48,
+                "spa": 65,
+                "spd": 50,
+                "spe": 55,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 2,
+                "atk": 20,
+                "def": 16,
+                "spa": 5,
+                "spd": 13,
+                "spe": 29
+            },
+            "attacks": [
+                "Scratch",
+                "Tail whip",
+                "Bubble",
+                "Water sport"
+            ],
+            "base_experience": 64,
+            "current_hp": 50,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2025-10-30 22:58:55",
+            "individual_id": "c3d22607-5762-44a9-9bbb-570cef7231a0",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2025-12-DELIBIRD",
+        "month": "December 2025",
+        "description": "It's the most wonderful time of the year! Delibird brings gifts for the December 2025 challenge!",
+        "previous_challenge_individual_id": "c3d22607-5762-44a9-9bbb-570cef7231a0",
+        "defeat_threshold": 150,
+        "pokemon": {
+            "name": "Delibird",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 225,
+            "ability": "Vital spirit",
+            "type": [
+                "Ice",
+                "Flying"
+            ],
+            "stats": {
+                "hp": 45,
+                "atk": 55,
+                "def": 45,
+                "spa": 65,
+                "spd": 45,
+                "spe": 75,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 30,
+                "atk": 22,
+                "def": 4,
+                "spa": 16,
+                "spd": 5,
+                "spe": 4
+            },
+            "attacks": [
+                "Present",
+                "Ice ball",
+                "Icy wind"
+            ],
+            "base_experience": 116,
+            "current_hp": 45,
+            "growth_rate": "fast",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2025-11-27 15:21:05",
+            "individual_id": "693dda86-93c6-41d0-9b01-f8b0d0f95c17",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-01-SNORUNT",
+        "month": "January 2026",
+        "description": "A chilly challenge for January 2026, featuring Snorunt!",
+        "previous_challenge_individual_id": "693dda86-93c6-41d0-9b01-f8b0d0f95c17",
+        "defeat_threshold": 150,
+        "pokemon": {
+            "name": "Snorunt",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 361,
+            "ability": "Inner focus",
+            "type": [
+                "Ice"
+            ],
+            "stats": {
+                "hp": 50,
+                "atk": 50,
+                "def": 50,
+                "spa": 50,
+                "spd": 50,
+                "spe": 50,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 8,
+                "atk": 9,
+                "def": 19,
+                "spa": 17,
+                "spd": 19,
+                "spe": 13
+            },
+            "attacks": [
+                "Headbutt",
+                "Powder snow",
+                "Astonish"
+            ],
+            "base_experience": 60,
+            "current_hp": 50,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2025-12-26 01:12:35",
+            "individual_id": "056b53f0-70a7-47e1-9be5-cae4f4b28e3b",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-02-PONYTA",
+        "month": "February 2026",
+        "description": "A fiery challenge for February 2026, featuring Ponyta!",
+        "previous_challenge_individual_id": "056b53f0-70a7-47e1-9be5-cae4f4b28e3b",
+        "defeat_threshold": 200,
+        "pokemon": {
+            "name": "Ponyta",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 77,
+            "ability": "Run away",
+            "type": [
+                "Fire"
+            ],
+            "stats": {
+                "hp": 50,
+                "atk": 85,
+                "def": 55,
+                "spa": 65,
+                "spd": 65,
+                "spe": 90,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 20,
+                "atk": 4,
+                "def": 11,
+                "spa": 30,
+                "spd": 29,
+                "spe": 21
+            },
+            "attacks": [
+                "Tackle",
+                "Ember"
+            ],
+            "base_experience": 82,
+            "current_hp": 50,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-01-29 03:50:12",
+            "individual_id": "66077066-07b1-428c-a7fd-a0a1e7e44ae8",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-03-SABLEYE",
+        "month": "March 2026",
+        "description": "A mysterious challenge for March 2026, featuring Sableye!",
+        "previous_challenge_individual_id": "66077066-07b1-428c-a7fd-a0a1e7e44ae8",
+        "defeat_threshold": 200,
+        "pokemon": {
+            "name": "Sableye",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 302,
+            "ability": "Keen eye",
+            "type": [
+                "Dark",
+                "Ghost"
+            ],
+            "stats": {
+                "hp": 50,
+                "atk": 75,
+                "def": 75,
+                "spa": 65,
+                "spd": 65,
+                "spe": 50,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 3,
+                "atk": 12,
+                "def": 10,
+                "spa": 2,
+                "spd": 26,
+                "spe": 27
+            },
+            "attacks": [
+                "Scratch",
+                "Leer"
+            ],
+            "base_experience": 133,
+            "current_hp": 50,
+            "growth_rate": "medium-slow",
+            "friendship": 35,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-02-27 00:21:33",
+            "individual_id": "1a5e8807-075c-4921-9eab-989e33a52354",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-04-CATERPIE",
+        "month": "April 2026",
+        "description": "A buggy challenge for April 2026, featuring Caterpie!",
+        "previous_challenge_individual_id": "1a5e8807-075c-4921-9eab-989e33a52354",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Caterpie",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 10,
+            "ability": "Shield dust",
+            "type": [
+                "Bug"
+            ],
+            "stats": {
+                "hp": 45,
+                "atk": 30,
+                "def": 35,
+                "spa": 20,
+                "spd": 20,
+                "spe": 45,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 6,
+                "atk": 24,
+                "def": 26,
+                "spa": 16,
+                "spd": 17,
+                "spe": 10
+            },
+            "attacks": [
+                "Tackle",
+                "String shot"
+            ],
+            "base_experience": 39,
+            "current_hp": 45,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-03-30 16:26:52",
+            "individual_id": "6a4d2898-9ee0-4868-8903-a5d7f073e9cc",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-05-SNOM",
+        "month": "May 2026",
+        "description": "An icy challenge for May 2026, featuring Snom!",
+        "previous_challenge_individual_id": "6a4d2898-9ee0-4868-8903-a5d7f073e9cc",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Snom",
+            "nickname": "",
+            "level": 1,
+            "gender": "M",
+            "id": 872,
+            "ability": "Shield dust",
+            "type": [
+                "Ice",
+                "Bug"
+            ],
+            "stats": {
+                "hp": 30,
+                "atk": 25,
+                "def": 35,
+                "spa": 45,
+                "spd": 30,
+                "spe": 20,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 12,
+                "atk": 31,
+                "def": 21,
+                "spa": 7,
+                "spd": 15,
+                "spe": 2
+            },
+            "attacks": [
+                "Powder snow",
+                "Struggle bug"
+            ],
+            "base_experience": 37,
+            "current_hp": 30,
+            "growth_rate": "medium",
+            "friendship": 50,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-04-28 04:01:22",
+            "individual_id": "86586a4b-1147-4bd6-9d01-ac61b18967da",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-06-COMFEY",
+        "month": "June 2026",
+        "description": "A floral challenge for June 2026, featuring Comfey!",
+        "previous_challenge_individual_id": "86586a4b-1147-4bd6-9d01-ac61b18967da",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Comfey",
+            "nickname": "",
+            "level": 30,
+            "gender": "M",
+            "id": 764,
+            "ability": "Flower Veil",
+            "type": [
+                "Fairy"
+            ],
+            "stats": {
+                "hp": 51,
+                "atk": 52,
+                "def": 90,
+                "spa": 82,
+                "spd": 110,
+                "spe": 100,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 25,
+                "atk": 9,
+                "def": 31,
+                "spa": 26,
+                "spd": 1,
+                "spe": 25
+            },
+            "attacks": [
+                "Floral healing",
+                "Sweet kiss",
+                "Petal blizzard",
+                "Grass knot"
+            ],
+            "base_experience": 170,
+            "current_hp": 51,
+            "growth_rate": "fast",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-05-31 09:07:49",
+            "individual_id": "1f8abeaf-3962-4f35-a404-bd0d22c3fc8c",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-07-MAGBY",
+        "month": "July 2026",
+        "description": "A fiery challenge for July 2026, featuring Magby!",
+        "previous_challenge_individual_id": "1f8abeaf-3962-4f35-a404-bd0d22c3fc8c",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Magby",
+            "nickname": "",
+            "level": 5,
+            "gender": "M",
+            "id": 240,
+            "ability": "Flame Body",
+            "type": [
+                "Fire"
+            ],
+            "stats": {
+                "hp": 45,
+                "atk": 75,
+                "def": 37,
+                "spa": 70,
+                "spd": 55,
+                "spe": 83,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 27,
+                "atk": 9,
+                "def": 31,
+                "spa": 19,
+                "spd": 14,
+                "spe": 28
+            },
+            "attacks": [
+                "Ember",
+                "Leer",
+                "Smog"
+            ],
+            "base_experience": 73,
+            "current_hp": 45,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-06-30 17:10:02",
+            "individual_id": "bd6cf5fb-a70b-4c65-9595-c8d2cab47ee1",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-08-REMORAID",
+        "month": "August 2026",
+        "description": "A watery challenge for August 2026, featuring Remoraid!",
+        "previous_challenge_individual_id": "bd6cf5fb-a70b-4c65-9595-c8d2cab47ee1",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Remoraid",
+            "nickname": "",
+            "level": 5,
+            "gender": "M",
+            "id": 223,
+            "ability": "Hustle",
+            "type": [
+                "Water"
+            ],
+            "stats": {
+                "hp": 35,
+                "atk": 65,
+                "def": 35,
+                "spa": 65,
+                "spd": 35,
+                "spe": 65,
+                "xp": 0
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 8,
+                "atk": 18,
+                "def": 29,
+                "spa": 11,
+                "spd": 15,
+                "spe": 29
+            },
+            "attacks": [
+                "Water pulse",
+                "Helping hand",
+                "Water gun"
+            ],
+            "base_experience": 60,
+            "current_hp": 35,
+            "growth_rate": "medium",
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "shiny": false,
+            "captured_date": "2026-07-31 16:55:37",
+            "individual_id": "25bde301-61bd-4655-9057-3afbfef6d9cb",
+            "mega": false,
+            "special-form": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-09-WINGULL",
+        "month": "September 2026",
+        "description": "A breezy challenge for September 2026, featuring Wingull!",
+        "previous_challenge_individual_id": "25bde301-61bd-4655-9057-3afbfef6d9cb",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Wingull",
+            "nickname": "",
+            "id": 278,
+            "level": 5,
+            "ability": "Keen Eye",
+            "type": [
+                "Water",
+                "Flying"
+            ],
+            "stats": {
+                "hp": 40,
+                "atk": 30,
+                "def": 30,
+                "spa": 55,
+                "spd": 30,
+                "spe": 85,
+                "xp": 0
+            },
+            "base_stats": {
+                "hp": 40,
+                "atk": 30,
+                "def": 30,
+                "spa": 55,
+                "spd": 30,
+                "spe": 85
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 5,
+                "atk": 30,
+                "def": 5,
+                "spa": 4,
+                "spd": 0,
+                "spe": 10
+            },
+            "attacks": [
+                "Quick attack",
+                "Supersonic",
+                "Growl",
+                "Water gun"
+            ],
+            "growth_rate": "medium",
+            "base_experience": 54,
+            "gender": "M",
+            "shiny": false,
+            "nature": "serious",
+            "xp": 0,
+            "current_hp": 40,
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "mega": false,
+            "special_form": null,
+            "special-form": null,
+            "tier": "Normal",
+            "captured_date": "2026-08-30 20:55:27",
+            "capture_date": "2026-08-30 20:55:27",
+            "individual_id": "c46ae93c-0368-4dfe-8f1f-90ad8a892fbb",
+            "is_favorite": false,
+            "held_item": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-10-PHANTUMP",
+        "month": "October 2026",
+        "description": "A spooky challenge for October 2026, featuring Phantump!",
+        "previous_challenge_individual_id": "c46ae93c-0368-4dfe-8f1f-90ad8a892fbb",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Phantump",
+            "nickname": "",
+            "id": 708,
+            "level": 5,
+            "ability": "Frisk",
+            "type": [
+                "Ghost",
+                "Grass"
+            ],
+            "stats": {
+                "hp": 43,
+                "atk": 70,
+                "def": 48,
+                "spa": 50,
+                "spd": 60,
+                "spe": 38,
+                "xp": 0
+            },
+            "base_stats": {
+                "hp": 43,
+                "atk": 70,
+                "def": 48,
+                "spa": 50,
+                "spd": 60,
+                "spe": 38
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 20,
+                "atk": 29,
+                "def": 21,
+                "spa": 23,
+                "spd": 16,
+                "spe": 2
+            },
+            "attacks": [
+                "Branch poke",
+                "Astonish",
+                "Confuse ray",
+                "Tackle"
+            ],
+            "growth_rate": "medium",
+            "base_experience": 62,
+            "gender": "M",
+            "shiny": false,
+            "nature": "serious",
+            "xp": 0,
+            "current_hp": 43,
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "mega": false,
+            "special_form": null,
+            "special-form": null,
+            "tier": "Normal",
+            "captured_date": "2026-09-28 21:31:52",
+            "capture_date": "2026-09-28 21:31:52",
+            "individual_id": "7b581fa6-0e56-4f4e-bd4e-a5eabf2634a7",
+            "is_favorite": false,
+            "held_item": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-11-PUMPKABOO",
+        "month": "November 2026",
+        "description": "Another spooky challenge for November 2026, featuring Pumpkaboo!",
+        "previous_challenge_individual_id": "7b581fa6-0e56-4f4e-bd4e-a5eabf2634a7",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Pumpkaboo",
+            "nickname": "",
+            "id": 710,
+            "level": 5,
+            "ability": "Pickup",
+            "type": [
+                "Ghost",
+                "Grass"
+            ],
+            "stats": {
+                "hp": 49,
+                "atk": 66,
+                "def": 70,
+                "spa": 44,
+                "spd": 55,
+                "spe": 51,
+                "xp": 0
+            },
+            "base_stats": {
+                "hp": 49,
+                "atk": 66,
+                "def": 70,
+                "spa": 44,
+                "spd": 55,
+                "spe": 51
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 3,
+                "atk": 11,
+                "def": 3,
+                "spa": 21,
+                "spd": 26,
+                "spe": 4
+            },
+            "attacks": [
+                "Scary face",
+                "Shadow sneak",
+                "Astonish",
+                "Confuse ray"
+            ],
+            "growth_rate": "medium",
+            "base_experience": 67,
+            "gender": "M",
+            "shiny": false,
+            "nature": "serious",
+            "xp": 0,
+            "current_hp": 49,
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "mega": false,
+            "special_form": null,
+            "special-form": null,
+            "tier": "Normal",
+            "captured_date": "2026-10-29 21:59:31",
+            "capture_date": "2026-10-29 21:59:31",
+            "individual_id": "5b1d354f-e0f2-4b1b-9aaf-9970c93f4b0d",
+            "is_favorite": false,
+            "held_item": null,
+            "evos": []
+        }
+    },
+    {
+        "code": "MONTHLY-2026-12-STANTLER",
+        "month": "December 2026",
+        "description": "A festive challenge featuring Stantler!",
+        "previous_challenge_individual_id": "5b1d354f-e0f2-4b1b-9aaf-9970c93f4b0d",
+        "defeat_threshold": 250,
+        "pokemon": {
+            "name": "Stantler",
+            "nickname": "",
+            "id": 234,
+            "level": 5,
+            "ability": "Intimidate",
+            "type": [
+                "Normal"
+            ],
+            "stats": {
+                "hp": 73,
+                "atk": 95,
+                "def": 62,
+                "spa": 85,
+                "spd": 65,
+                "spe": 85,
+                "xp": 0
+            },
+            "base_stats": {
+                "hp": 73,
+                "atk": 95,
+                "def": 62,
+                "spa": 85,
+                "spd": 65,
+                "spe": 85
+            },
+            "ev": {
+                "hp": 0,
+                "atk": 0,
+                "def": 0,
+                "spa": 0,
+                "spd": 0,
+                "spe": 0
+            },
+            "iv": {
+                "hp": 25,
+                "atk": 28,
+                "def": 4,
+                "spa": 12,
+                "spd": 3,
+                "spe": 11
+            },
+            "attacks": [
+                "Leer",
+                "Me first",
+                "Tackle"
+            ],
+            "growth_rate": "slow",
+            "base_experience": 163,
+            "gender": "M",
+            "shiny": false,
+            "nature": "serious",
+            "xp": 0,
+            "current_hp": 73,
+            "friendship": 70,
+            "pokemon_defeated": 0,
+            "everstone": false,
+            "mega": false,
+            "special_form": null,
+            "special-form": null,
+            "tier": "Normal",
+            "captured_date": "2026-11-29 23:19:56",
+            "capture_date": "2026-11-29 23:19:56",
+            "individual_id": "126455ea-f8d7-48e7-9655-d5a7b939ae84",
+            "is_favorite": false,
+            "held_item": null,
+            "evos": []
+        }
+    }
+]

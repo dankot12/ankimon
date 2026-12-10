@@ -161,7 +161,7 @@ def test_every_journey_badge_has_an_achievement_id_sprite_and_text():
     for name, n in j.BADGE_IDS.items():
         assert n > 67                                         # never collides with the original achievements
         assert str(n) in texts and texts[str(n)] != "Add"
-        assert (root / "user_files" / "sprites" / "badges" / f"{n}.png").exists()
+        assert (root / "addon_sprites" / "journey_badges" / f"{n}.png").exists()
 
 
 def test_tour_story_arcs_cover_every_stage_kind_and_repeat_forever():
@@ -192,7 +192,7 @@ def test_cast_has_20_to_25_rivals_with_valid_data():
     import json, pathlib
     from Ankimon.functions import journey_cast as c
     assert 20 <= len(c.RIVALS) + 3 <= 25 + 3
-    dex = json.loads((pathlib.Path(j.__file__).resolve().parent.parent / "user_files" / "data_files" / "pokedex.json").read_text())
+    dex = json.loads((pathlib.Path(j.__file__).resolve().parent.parent / "data_files" / "pokedex.json").read_text())
     keys = [x["key"] for x in c.RIVALS + c.TRAINERS]
     assert len(keys) == len(set(keys))
     for x in c.RIVALS + c.TRAINERS:

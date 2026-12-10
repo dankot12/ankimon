@@ -1,10 +1,10 @@
 {
-    "name": "Ankimon",
-    "package": "1908235722",
-    "ankiweb_id": "1908235722",
-    "author": "dankot12",
-    "version": "V1.34",
-    "homepage": "",
-    "conflicts": [],
-    "mod": 1730842546
+  "name": "Ankimon",
+  "package": "1908235722",
+  "ankiweb_id": "1908235722",
+  "author": "dankot12",
+  "version": "1.0",
+  "homepage": "",
+  "conflicts": [],
+  "mod": 1745007743
 }

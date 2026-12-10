@@ -4,37 +4,25 @@ import fnmatch
 def list_audio_files(folder_path):
     # Define common audio file extensions
     audio_extensions = ['*.mp3', '*.wav', '*.flac', '*.aac', '*.ogg', '*.wma', '*.m4a', '*.aiff']
-    
+
     # List to store audio files
     audio_files = []
-    
+
     # Walk through the directory
     for root, dirs, files in os.walk(folder_path):
         for extension in audio_extensions:
             for filename in fnmatch.filter(files, extension):
                 audio_files.append(filename)
-    
+
     return audio_files
 
 from aqt import mw
 from .pokemon_functions import find_experience_for_level
-from ..business import get_image_as_base64
-from ..resources import trainer_sprites_path
 
-def create_html_code(genderTop, genderBottom, nameTop, nameBottom, levelTop, levelBottom, current_health_bottom, max_hp_bottom, max_hp_top, current_health_top, text, general_url, font_url, bottom_pokemon_sprite, top_pokemon_sprite, display, main_attack, enemy_attack, xp_bar_width = 0, top_trainer_sprite = "", bottom_trainer_sprite = ""):
-    if not top_trainer_sprite:
-        state = getattr(mw, "multiplayer_state", {}) or {}
-        for match in state.get("pvp", {}).get("matches", []):
-            if match.get("status") not in {"active", "pending"}:
-                continue
-            sprite = (match.get("opponent_trainer") or {}).get("sprite")
-            path = trainer_sprites_path / f"{sprite}.png" if sprite else None
-            if path and path.exists():
-                top_trainer_sprite = f"data:image/png;base64,{get_image_as_base64(path)}"
-                break
+def create_html_code(genderTop, genderBottom, nameTop, nameBottom, levelTop, levelBottom, current_health_bottom, max_hp_bottom, max_hp_top, current_health_top, text, general_url, font_url, bottom_pokemon_sprite, top_pokemon_sprite, display, main_attack, enemy_attack, xp_bar_width = 0):
     html_code = """<div id="spacer">&nbsp;</div>"""
     html_code += """<div id="AnkimonWindow"></div>"""
-    html_code += f"""<iframe id="myIframe" class="Ankimon" src='{general_url}index.html?bottomPokemonSprite={bottom_pokemon_sprite}&topPokemonSprite={top_pokemon_sprite}&topTrainerSprite={top_trainer_sprite}&bottomTrainerSprite={bottom_trainer_sprite}&text={text}&levelTop={levelTop}&levelBottom={levelBottom}&nameTop={nameTop}&nameBottom={nameBottom}&genderTop={genderTop}&genderBottom={genderBottom}&current_health_bottom={current_health_bottom}&max_hp_bottom={max_hp_bottom}&max_hp_top={max_hp_top}&fontUrl={font_url}&current_health_top={current_health_top}&main_attack={main_attack}&enemy_attack={enemy_attack}' width=100% style="display:{display};"></iframe>"""
+    html_code += f"""<iframe id="myIframe" class="Ankimon" src='{general_url}index.html?bottomPokemonSprite={bottom_pokemon_sprite}&topPokemonSprite={top_pokemon_sprite}&text={text}&levelTop={levelTop}&levelBottom={levelBottom}&nameTop={nameTop}&nameBottom={nameBottom}&genderTop={genderTop}&genderBottom={genderBottom}&current_health_bottom={current_health_bottom}&max_hp_bottom={max_hp_bottom}&max_hp_top={max_hp_top}&fontUrl={font_url}&current_health_top={current_health_top}&main_attack={main_attack}&enemy_attack={enemy_attack}' width=100% style="display:{display};"></iframe>"""
     return html_code
 
 def create_iframe_html(main_pokemon, enemy_pokemon, settings_obj, textmsg):
@@ -42,15 +30,6 @@ def create_iframe_html(main_pokemon, enemy_pokemon, settings_obj, textmsg):
     text = text.replace("'", "")
     nameBottom = main_pokemon.nickname if main_pokemon.nickname else main_pokemon.name
     nameTop = enemy_pokemon.name
-    state = getattr(mw, "multiplayer_state", {}) or {}
-    trainer_match = next(
-        (match for match in state.get("pvp", {}).get("matches", [])
-         if match.get("status") in {"active", "pending"}
-         and match.get("opponent_pokemon")),
-        None,
-    )
-    if trainer_match:
-        nameTop = f"Ash's {nameTop}"
     current_health_top = enemy_pokemon.hp
     current_health_bottom = main_pokemon.hp
     levelTop = enemy_pokemon.level
@@ -63,23 +42,20 @@ def create_iframe_html(main_pokemon, enemy_pokemon, settings_obj, textmsg):
     mainpokemon_attack = False
     enemypokemon_attack = False
     experience_for_next_lvl = int(find_experience_for_level(f"{main_pokemon.growth_rate}", int(main_pokemon.level), settings_obj))
-    xp_bar_width = int((int(main_pokemon.xp) / max(1, experience_for_next_lvl)) * 100)
+    # Guard the divisor: a 0 out of the exp-table lookup would raise a
+    # ZeroDivisionError out of the HUD, so render an empty bar (issue #101).
+    xp_bar_width = int((int(main_pokemon.xp or 0) / experience_for_next_lvl) * 100) if experience_for_next_lvl else 0
     ankimon_package = mw.addonManager.addonFromModule(__name__)
-    general_url = f"""/_addons/{ankimon_package}/user_files/web/"""
+    general_url = f"""/_addons/{ankimon_package}/web/"""
     sprites_url = f"""/_addons/{ankimon_package}/user_files/sprites/"""
-    if settings_obj.get("gui.reviewer_image_gif", False) == False:
+    if settings_obj.get("gui.reviewer_image_gif") == False:
         top_pokemon_sprite = f"""{sprites_url}front_default/{enemy_pokemon.id}.png"""
         bottom_pokemon_sprite = f"""{sprites_url}back_default/{main_pokemon.id}.png"""
     else:
         top_pokemon_sprite = f"""{sprites_url}front_default_gif/{enemy_pokemon.id}.gif"""
         bottom_pokemon_sprite = f"""{sprites_url}back_default_gif/{main_pokemon.id}.gif"""
     font_url = f"""/_addons/{ankimon_package}/web/assetts/PokemonGB.ttf"""
-    bottom_trainer_sprite = ""
-    trainer_sprite = settings_obj.get("trainer.sprite", "")
-    trainer_path = trainer_sprites_path / f"{trainer_sprite}.png" if trainer_sprite else None
-    if trainer_path and trainer_path.exists():
-        bottom_trainer_sprite = f"data:image/png;base64,{get_image_as_base64(trainer_path)}"
-    html_code = create_html_code(genderTop, genderBottom, nameTop, nameBottom, levelTop, levelBottom, current_health_bottom, max_hp_bottom, max_hp_top, current_health_top, text, general_url, font_url, bottom_pokemon_sprite, top_pokemon_sprite, display, mainpokemon_attack, enemypokemon_attack, xp_bar_width, bottom_trainer_sprite=bottom_trainer_sprite)
+    html_code = create_html_code(genderTop, genderBottom, nameTop, nameBottom, levelTop, levelBottom, current_health_bottom, max_hp_bottom, max_hp_top, current_health_top, text, general_url, font_url, bottom_pokemon_sprite, top_pokemon_sprite, display, mainpokemon_attack, enemypokemon_attack, xp_bar_width)
     return html_code
 
 def prepare(html, content, context):
@@ -91,7 +67,7 @@ def create_head_code(generalurl):
 	:root {{
         --background_music: "{generalurl}/"
 	}}
-    
+
 	@keyframes attack {{
     0% {{ transform: translate(0px, 0px); }}
     50% {{ transform: translate(300px, -10px); width: 60%; height: 70%}}
@@ -99,9 +75,9 @@ def create_head_code(generalurl):
 	}}
 
     @font-face {{
-        font-family: 'Pokemon'; 
+        font-family: 'Pokemon';
         src: url("{generalurl}Early_GameBoy.ttf");
-    }}  
+    }}
 
     #bottomPokemon {{
         width: 50%  ;
@@ -246,7 +222,7 @@ def create_head_code(generalurl):
 }}
 
 .rectangleInner {{
-	z-index: 4 ; 
+	z-index: 4 ;
 	width: 95% ;
 	height: 90% ;
 	background: rgb(240,240,208) ;
@@ -486,7 +462,7 @@ def create_head_code(generalurl):
 .menuHalf {{
 	width: 45% ;
 	font-size: 3.5vw ;
-	padding: 2% ; 
+	padding: 2% ;
 	border: 2px solid transparent ;
 }}
 
@@ -494,12 +470,12 @@ def create_head_code(generalurl):
 .theFocus {{
     border-radius: 5px ;
     border: 2px solid rgb(207,81,50) ;
-    padding: 2% ; 
+    padding: 2% ;
 }}
 
 
-.clearBoth {{ 
-	clear:both ; 
+.clearBoth {{
+	clear:both ;
 }}
     """
     return css_code

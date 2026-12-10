@@ -334,9 +334,9 @@ STAGES = [
 # Ankimon achievement numbers for the journey badges (see addon_files/badges.json
 # and user_files/sprites/badges/<n>.png).
 BADGE_IDS = {
-    "Stone Badge": 68, "Knuckle Badge": 69, "Dynamo Badge": 70, "Heat Badge": 71,
-    "Balance Badge": 72, "Feather Badge": 73, "Mind Badge": 74, "Rain Badge": 75,
-    "Champion": 76,
+    "Stone Badge": 101, "Knuckle Badge": 102, "Dynamo Badge": 103, "Heat Badge": 104,
+    "Balance Badge": 105, "Feather Badge": 106, "Mind Badge": 107, "Rain Badge": 108,
+    "Champion": 109,
 }
 
 

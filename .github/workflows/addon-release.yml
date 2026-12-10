@@ -1,0 +1,40 @@
+name: Release Ankimon.ankiaddon
+
+# Push a version tag (for example v1.0) and the add-on is built and attached
+# to a GitHub release. Needs no secrets beyond the built-in token.
+on:
+  push:
+    tags: ['[0-9]*', 'v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to release (e.g. v1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Build the add-on
+        run: python3 scripts/build_addon.py
+
+      - name: Publish the release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Ankimon.ankiaddon --clobber
+          else
+            gh release create "$TAG" dist/Ankimon.ankiaddon \
+              --target "$GITHUB_SHA" --title "Ankimon: Gym Journey $TAG" \
+              --notes "Download Ankimon.ankiaddon below and double-click it to install into Anki."
+          fi
