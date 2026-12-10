@@ -59,6 +59,29 @@ state = journey_mode.load_state()
 team = state["fight"]["team"]
 assert enemy.name.lower() == team[0]["species"], (enemy.name, team)
 assert enemy.level == team[0]["level"]
+# The ID drives the name and sprite on screen, so it must be the right species.
+from Ankimon.functions.pokedex_functions import search_pokedex, search_pokedex_by_id
+
+assert str(search_pokedex_by_id(enemy.id)).lower() == team[0]["species"], enemy.id
+
+# Every Pokemon any trainer can use resolves to its own Pokedex entry.
+from Ankimon.functions import journey_cast
+
+def _name(member):
+    if isinstance(member, str):
+        return member
+    return member["species"] if isinstance(member, dict) else member[0]
+
+
+species = {_name(m) for st in journey.STAGES for m in st["team"]}
+for person in list(journey_cast.RIVALS) + list(journey_cast.TRAINERS):
+    species |= {_name(m) for m in person.get("team", [])}
+for line in journey.STARTER_LINES.values():
+    if isinstance(line, (list, tuple)):
+        species |= {_name(m) for m in line}
+for name in sorted(n for n in species if not n.startswith("@")):  # @ = rival starter slot
+    number = search_pokedex(name, "actual_id")
+    assert number and str(search_pokedex_by_id(int(number))).lower() == name, (name, number)
 enemy_before = enemy.name
 main_faints()
 assert str(main.individual_id) == second, "the next Pokemon should step in"

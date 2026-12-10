@@ -1173,7 +1173,7 @@ def check_and_award_monthly_pokemon(logger, defer=True, *, reclaim=False):
 
 
     This function handles the complete monthly challenge workflow including:
-    1. Verifying the user has rated the addon (required for eligibility)
+    1. Reading the active database
     2. Fetching the current month's challenge data from a remote JSON source
     3. Checking if the Pokémon has already been claimed or rejected
     4. Handling edge cases where database tracking values are out of sync
@@ -1185,7 +1185,6 @@ def check_and_award_monthly_pokemon(logger, defer=True, *, reclaim=False):
 
     Side Effects:
         - Reads/writes user_data in the database:
-            - 'rate_this': Read to check eligibility
             - 'monthly_challenge_id': Read/write to track current challenge
             - 'monthly_challenge': Read/write (0=unclaimed, 1=accepted, 2=rejected)
         - Fetches data from a remote GitHub URL (monthly_challenges.json)
@@ -1584,12 +1583,6 @@ def check_and_award_monthly_pokemon(logger, defer=True, *, reclaim=False):
                 "Discarded the monthly challenge decision: the Ankimon database or Anki profile changed while the dialog was open.",
             )
             return
-        if db.get_user_data("rate_this") not in (True, "true"):
-            logger.log(
-                "info",
-                "Discarded the monthly challenge decision: rating eligibility changed while the dialog was open.",
-            )
-            return
         current_state = (
             db.get_user_data("monthly_challenge_id"),
             db.get_user_data("monthly_challenge", 0),
@@ -1620,16 +1613,6 @@ def check_and_award_monthly_pokemon(logger, defer=True, *, reclaim=False):
 
     try:
         db = services.db
-        if db.get_user_data("rate_this") not in (True, "true"):
-            logger.log(
-                "info", "Monthly Pokemon check skipped: user has not rated the addon."
-            )
-            if reclaim:
-                services.ui.notify(
-                    "info",
-                    "Please rate the addon before claiming a monthly challenge Pokémon.",
-                )
-            return
         # Captured on the main thread before the worker starts, so the
         # callback can tell whether the database was switched or the profile
         # closed under it. Every Anki profile shares the Ankimon DB, so the

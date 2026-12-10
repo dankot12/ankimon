@@ -154,7 +154,7 @@ def apply_trainer_pokemon(pokemon_data):
     member = journey.current_member(state)
     stage = journey.stage_for(state, state["fight"]["stage_id"])
     name, level = member["species"], member["level"]
-    pokemon_id = int(search_pokedex(name, "num") or 19)
+    pokemon_id = int(search_pokedex(name, "actual_id"))
     abilities = search_pokedex(name, "abilities") or {}
     numbered = [v for k, v in abilities.items() if str(k).isdigit()]
     moves = get_all_pokemon_moves(name, level) or ["tackle"]
@@ -169,9 +169,9 @@ def apply_trainer_pokemon(pokemon_data):
         base_stats=base_stats,
         battle_stats=base_stats,
         attacks=moves[-4:],
-        base_experience=get_base_experience(search_pokedex(name, "actual_id") or pokemon_id),
+        base_experience=get_base_experience(pokemon_id),
         growth_rate=get_growth_rate(search_pokedex(name, "species_id") or pokemon_id),
-        ev_yield=get_effort_values(search_pokedex(name, "actual_id") or pokemon_id),
+        ev_yield=get_effort_values(pokemon_id),
         ev={s: 0 for s in stats},
         iv={s: 15 for s in stats},
         nature="serious",
