@@ -23,6 +23,8 @@ class PokemonCollectionDialog(QDialog):
         self.main_pokemon = main_pokemon
         #mypokemon file path
         self.mypokemon_path = mypokemon_path
+        self.resting_function = dict  # set by the add-on: individual_id -> cards left
+        self.revive_function = None
 
         self.gif_in_collection = self.settings.get("gui.gif_in_collection", 11)
 
@@ -214,6 +216,13 @@ class PokemonCollectionDialog(QDialog):
                 container_layout.addWidget(ability_label)
                 container_layout.addWidget(pokemon_button)
                 container_layout.addWidget(choose_pokemon_button)
+                left = self.resting_function().get(pokemon.get("individual_id"))
+                if left:
+                    choose_pokemon_button.setEnabled(False)
+                    choose_pokemon_button.setText(f"Resting: {left} cards")
+                    revive_button = QPushButton("Use item to recover")
+                    revive_button.clicked.connect(lambda state, data=pokemon: self._revive(data))
+                    container_layout.addWidget(revive_button)
 
                 pokemon_container = QWidget()
                 pokemon_container.setLayout(container_layout)
@@ -235,6 +244,10 @@ class PokemonCollectionDialog(QDialog):
             self.setLayout(self.layout)
         except FileNotFoundError:
             self.layout.addWidget(QLabel(f"Can't open the Saving File. {mypokemon_path}"))
+
+    def _revive(self, pokemon):
+        if self.revive_function and self.revive_function(pokemon):
+            self.refresh_collection()
 
     def adjust_pixmap_size(self, pixmap, max_width, max_height):
         original_width = pixmap.width()

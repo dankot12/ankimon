@@ -1632,6 +1632,115 @@ def _run_pending_journey_advance():
         journey_advance_after_faint()
 
 
+from .functions import recovery
+
+recovery_path = mainpokemon_path.parent / "recovery.json"
+
+
+def _my_pokemon():
+    try:
+        with open(mypokemon_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def _team_ids():
+    try:
+        with open(team_pokemon_path, "r", encoding="utf-8") as f:
+            return [m.get("individual_id") for m in json.load(f)]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _send_out(pokemon_data):
+    """Make this Pokemon the active one, fully healed, without the "you picked" pop-up."""
+    data = dict(pokemon_data)
+    data.pop("current_hp", None)
+    with open(str(mainpokemon_path), "w") as f:
+        json.dump([data], f, indent=2)
+    update_main_pokemon(main_pokemon, mainpokemon_path)
+    main_pokemon.hp = main_pokemon.current_hp = main_pokemon.max_hp
+    main_pokemon.battle_status = "fighting"
+
+
+def handle_player_faint(msg):
+    """Rest the fainted Pokemon and send out the next one."""
+    resting = recovery.load(recovery_path)
+    in_trainer_fight = journey.fight_active(journey_state)
+    fainted = main_pokemon.name.capitalize()
+    kind, replacement = recovery.faint(resting, main_pokemon.individual_id, _my_pokemon(),
+                                       _team_ids(), trainer_fight=in_trainer_fight)
+    recovery.save(recovery_path, resting)
+    if replacement is not None:
+        _send_out(replacement)
+    else:
+        main_pokemon.hp = main_pokemon.max_hp
+    name = main_pokemon.name.capitalize()
+    if kind == "switch":
+        msg += f"\n{fainted} needs {recovery.REST_CARDS} cards of rest. Go, {name}!"
+    elif kind == "wiped":
+        msg += f"\nEveryone was resting, so {name} got back up early."
+    tooltipWithColour(msg, "#E12939")
+    if in_trainer_fight and kind == "switch":
+        return  # the trainer battle carries on with your next Pokemon
+    journey_player_fainted()
+    new_pokemon()
+    main_pokemon.hp = main_pokemon.max_hp
+
+
+def recovery_tick():
+    """One card answered: everyone resting is a step closer to getting up."""
+    resting = recovery.load(recovery_path)
+    if not resting:
+        return
+    done = recovery.tick(resting)
+    recovery.save(recovery_path, resting)
+    if done:
+        names = [p["name"].capitalize() for p in _my_pokemon() if p.get("individual_id") in done]
+        if names:
+            tooltipWithColour(f"{', '.join(names)} recovered and can fight again!", "#6A4DAC")
+
+
+def revive_with_item(pokemon_data, parent=None):
+    """Pick an item from the bag to shorten a resting Pokemon's wait."""
+    pid = pokemon_data.get("individual_id")
+    name = pokemon_data.get("name", "Pokemon").capitalize()
+    resting = recovery.load(recovery_path)
+    if pid not in resting:
+        showInfo(f"{name} is not resting.")
+        return False
+    try:
+        with open(itembag_path, "r", encoding="utf-8") as f:
+            bag = json.load(f)
+    except (OSError, ValueError):
+        bag = []
+    usable = [i for i in bag if isinstance(i, dict) and recovery.item_value(i.get("item", ""))]
+    if not usable:
+        showInfo(f"You have no berries, potions or revives. {name} will be ready in {resting[pid]} cards.")
+        return False
+    labels = []
+    for i in usable:
+        value = recovery.item_value(i["item"])
+        effect = "back right away" if value >= resting[pid] else f"{value} cards sooner"
+        labels.append(f"{i['item'].replace('-', ' ').title()} x{i['quantity']} ({effect})")
+    choice, ok = QInputDialog.getItem(parent or mw, f"Help {name} recover",
+                                      f"{name} needs {resting[pid]} more cards. Use:", labels, 0, False)
+    if not ok:
+        return False
+    item = usable[labels.index(choice)]
+    if not recovery.use_item(resting, pid, item["item"]):
+        return False
+    recovery.save(recovery_path, resting)
+    item["quantity"] -= 1
+    with open(itembag_path, "w") as f:
+        json.dump([i for i in bag if i is not item or i["quantity"] > 0], f)
+    play_effect_sound("HpHeal")
+    left = recovery.cards_left(resting, pid)
+    showInfo(f"{name} is ready to fight!" if not left else f"{name} will be ready in {left} cards.")
+    return True
+
+
 def journey_player_fainted():
     """Your Pokemon fainted in a journey battle: end the fight, keep the stage open."""
     global journey_message
@@ -1900,6 +2009,7 @@ last_turn_for_anim = None
 
 def on_review_card(*args):
     try:
+        recovery_tick()
         trainer_battle_active = activate_trainer_battle()
         if not trainer_battle_active and getattr(enemy_pokemon, "trainer_match_id", None):
             deactivate_trainer_battle()
@@ -2129,12 +2239,7 @@ def on_review_card(*args):
         if main_pokemon.hp < 1:
             msg = translator.translate("pokemon_fainted", enemy_pokemon_name=enemy_pokemon.name.capitalize(), main_pokemon_name=main_pokemon.name.capitalize())
             play_effect_sound("Fainted")
-            journey_player_fainted()
-            new_pokemon()
-            #mainpokemon_data()
-            main_pokemon.hp = main_pokemon.max_hp
-            color = "#E12939"
-            tooltipWithColour(msg, color)
+            handle_player_faint(msg)
         class Container(object):
             pass
         reviewer = Container()
@@ -2155,6 +2260,10 @@ def on_review_card(*args):
 gui_hooks.reviewer_did_answer_card.append(on_review_card)
 
 def MainPokemon(pokemon_data, main_pokemon = main_pokemon):
+    left = recovery.cards_left(recovery.load(recovery_path), pokemon_data.get("individual_id"))
+    if left:
+        showInfo(f"{str(pokemon_data.get('name')).capitalize()} fainted and is resting for {left} more cards.")
+        return
     # Capitalize the first letter of the Pokémon's name
     # Create a dictionary to store the Pokémon's data
     main_pokemon_data = []
@@ -2177,6 +2286,8 @@ def MainPokemon(pokemon_data, main_pokemon = main_pokemon):
         test_window.display_first_encounter()
 
 pokecollection_win = PokemonCollectionDialog(logger=logger, settings_obj=settings_obj, mainpokemon_function = MainPokemon, main_pokemon = main_pokemon)
+pokecollection_win.resting_function = lambda: recovery.load(recovery_path)
+pokecollection_win.revive_function = lambda data: revive_with_item(data, pokecollection_win)
 
 life_bar_injected = False
 
@@ -4442,7 +4553,10 @@ class ItemWindow(QWidget):
         item_frame.addWidget(item_name_label)
 
         item_name = item_name.lower()
-        if item_name in self.hp_heal_items:
+        if item_name in recovery.REVIVES:
+            use_item_button = QPushButton("Revive a resting Pokemon")
+            use_item_button.clicked.connect(lambda: self.Revive_Resting())
+        elif item_name in self.hp_heal_items:
             use_item_button = QPushButton("Heal Mainpokemon")
             hp_heal = self.hp_heal_items[item_name]
             use_item_button.clicked.connect(lambda: self.Check_Heal_Item(self.main_pokemon.name, hp_heal, item_name))
@@ -4541,6 +4655,18 @@ class ItemWindow(QWidget):
         
         self.write_item_file()
         self.renewWidgets()
+
+    def Revive_Resting(self):
+        resting = recovery.load(recovery_path)
+        waiting = [p for p in _my_pokemon() if p.get("individual_id") in resting]
+        if not waiting:
+            showInfo("None of your Pokemon are resting.")
+            return
+        labels = [f"{n}. {p['name'].capitalize()} Lv {p['level']} ({resting[p['individual_id']]} cards)"
+                  for n, p in enumerate(waiting, 1)]
+        choice, ok = QInputDialog.getItem(self, "Revive", "Which Pokemon?", labels, 0, False)
+        if ok and revive_with_item(waiting[labels.index(choice)], self):
+            self.renewWidgets()
 
     def Check_Heal_Item(self, prevo_name, heal_points, item_name):
         global achievments
