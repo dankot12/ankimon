@@ -22,12 +22,12 @@ from aqt.operations import QueryOp
 from ..resources import addon_dir
 from ..save_import import _fsync_directory, _is_link
 
-REPO_OWNER = "h0tp-ftw"
+REPO_OWNER = "dankot12"
 REPO_NAME = "ankimon"
 GITHUB_API = f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}"
 GIT_REMOTE_URL = f"https://github.com/{REPO_OWNER}/{REPO_NAME}.git"
 DOWNLOAD_TIMEOUT = 30
-USER_AGENT = "Ankimon-Updater (https://github.com/h0tp-ftw/ankimon)"
+USER_AGENT = "Ankimon-Updater (https://github.com/dankot12/ankimon)"
 DEFAULT_SUBMODULE_SHA = "f3092b03fbe1e37d1788ef802dee98906d621e36"
 # The in-app updater shipped in v2.0. Installing an older release would strip the
 # updater out (older versions predate it), so pre-2.0 versions are filtered from

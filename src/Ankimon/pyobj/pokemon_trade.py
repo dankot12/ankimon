@@ -478,7 +478,7 @@ def show_monthly_challenge_dialog(challenge_pokemon, description, parent_window=
 
     discord_label = QLabel(
         f"For more information, please check the "
-        f'<a href="https://discord.gg/hcq53X5mcu" style="color: {accent_blue}; text-decoration: none;">Ankimon Discord</a>!'
+        f'<a href="https://github.com/dankot12/ankimon" style="color: {accent_blue}; text-decoration: none;">project page</a>!'
     )
     discord_label.setWordWrap(True)
     discord_label.setStyleSheet(f"color: {text}; font-size: 0.85rem;")
@@ -799,8 +799,8 @@ def _monthly_challenge_tip_html(species_name, individual_id):
         )
     return (
         f"<b>Tip: For more information, please check the "
-        f'<a href="https://discord.gg/hcq53X5mcu" style="text-decoration: none;">'
-        f"Ankimon Discord</a>!</b>"
+        f'<a href="https://github.com/dankot12/ankimon" style="text-decoration: none;">'
+        f"project page</a>!</b>"
     )
 
 

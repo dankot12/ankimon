@@ -60,8 +60,9 @@ def fight_active():
 # ---- start-up --------------------------------------------------------------
 
 def setup():
-    """Bring over a pre-database journey.json and make sure badge art exists."""
+    """Bring over pre-database save files and make sure badge art exists."""
     _import_old_journey()
+    _import_old_resting()
     _install_badge_sprites()
 
 
@@ -72,9 +73,23 @@ def _import_old_journey():
         return
     state = journey.load_state(str(old))
     save_state(state)
+    # The old gym badges were numbered 68-76; they are 101-109 now.
+    for badge_id in range(68, 77):
+        db.execute("DELETE FROM badges WHERE badge_id = ?", (str(badge_id),))
+        if services.achievements is not None:
+            services.achievements[str(badge_id)] = False
+    db._get_connection().commit()
     for name in state.get("badges", []):
         if name in journey.BADGE_IDS:
             _award(journey.BADGE_IDS[name])
+
+
+def _import_old_resting():
+    db = services.db
+    old = user_path / "recovery.json"
+    if db is None or db.get_user_data(RESTING_KEY, None) is not None or not old.is_file():
+        return
+    save_resting(recovery.load(str(old)))
 
 
 def _install_badge_sprites():

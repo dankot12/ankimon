@@ -177,10 +177,7 @@ def build_dialog_ui(
     left_layout.addWidget(friendly_label)
 
     # Report links
-    links = (
-        '<a href="https://discord.gg/rGNywfX436"><b>Report on Discord</b></a> | '
-        '<a href="https://github.com/Unlucky-Life/ankimon/issues">Report on GitHub</a>'
-    )
+    links = '<a href="https://github.com/dankot12/ankimon/issues"><b>Report on GitHub</b></a>'
     links_label = QLabel(links)
     links_label.setTextFormat(Qt.TextFormat.RichText)
     links_label.setOpenExternalLinks(True)

@@ -32,7 +32,6 @@ from .functions.hp_recovery import regenerates
 from .functions.pokedex_functions import warm_evolution_caches
 from .functions.tm_learnset import warm_tm_learnset_cache
 from .functions.badges_functions import get_achieved_badges
-from .functions.rate_addon_functions import rate_this_addon
 from .gui_entities import CheckFiles
 from .pyobj.download_sprites import show_agreement_and_download_dialog
 from .pyobj.backup_files import run_backup
@@ -260,12 +259,6 @@ def run_startup_ui_callbacks(results):
         from .singletons import get_starter_window
 
         get_starter_window().display_starter_pokemon()
-        if _main_window_deleted():
-            return None
-
-    # Rate-this-addon prompt.
-    if results["database_complete"] and results["needs_rating"]:
-        rate_this_addon()
         if _main_window_deleted():
             return None
 

@@ -289,14 +289,6 @@ def startup_env(monkeypatch, tmp_path):
     env.badges = []
     monkeypatch.setitem(
         sys.modules,
-        "Ankimon.functions.rate_addon_functions",
-        _stub_module(
-            "Ankimon.functions.rate_addon_functions",
-            rate_this_addon=rec("rate_this_addon"),
-        ),
-    )
-    monkeypatch.setitem(
-        sys.modules,
         "Ankimon.gui_entities",
         _stub_module("Ankimon.gui_entities", CheckFiles=FakeCheckFiles),
     )
@@ -394,7 +386,6 @@ def test_background_checks_do_no_ui_work_and_return_contract(startup_env):
     assert FakeCheckFiles.instances == []
     assert _called(env, "show_agreement_and_download_dialog") == []
     assert _called(env, "show_migration_dialog_if_needed") == []
-    assert _called(env, "rate_this_addon") == []
     assert env.starter_window.calls == []
     # ...but the background work did run.
     assert _called(env, "run_backup")
@@ -495,7 +486,6 @@ def test_background_checks_flag_starter_and_rating(startup_env):
 
     env.mod.run_startup_ui_callbacks(results)
     assert env.starter_window.calls == [("display_starter_pokemon",)]
-    assert len(_called(env, "rate_this_addon")) == 1
 
 
 def test_rating_not_needed_when_already_rated(startup_env):

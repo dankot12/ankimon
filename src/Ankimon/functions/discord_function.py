@@ -23,11 +23,11 @@ if TYPE_CHECKING:
 PRESENCE_BUTTONS = [
     {
         "label": "Get the add-on",
-        "url": "https://github.com/h0tp-ftw/ankimon/releases/latest",
+        "url": "https://github.com/dankot12/ankimon/releases/latest",
     },
     {
-        "label": "Join our Discord",
-        "url": "https://discord.gg/BDF9XJ2mqa",
+        "label": "Report a bug",
+        "url": "https://github.com/dankot12/ankimon/issues",
     },
 ]
 

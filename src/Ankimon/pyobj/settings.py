@@ -74,7 +74,7 @@ DEFAULT_CONFIG = {
     "gui.hud_owned_indicator": True,
     "gui.hud_enemy_shiny_indicator": True,
     "gui.hud_player_shiny_indicator": True,
-    "audio.sound_effects": False,
+    "audio.sound_effects": True,
     "audio.sounds": True,
     "audio.battle_sounds": False,
     "audio.volume": 0.5,

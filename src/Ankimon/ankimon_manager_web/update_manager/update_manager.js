@@ -895,7 +895,7 @@
 					link.addEventListener('click', (event) => {
 						event.preventDefault();
 						openGitHubTarget(
-							`https://github.com/h0tp-ftw/ankimon/commit/${encodeURIComponent(sha)}`,
+							`https://github.com/dankot12/ankimon/commit/${encodeURIComponent(sha)}`,
 							'Could not open the commit in your browser.',
 						);
 					});
@@ -1680,7 +1680,7 @@
 				link.addEventListener('click', (event) => {
 					event.preventDefault();
 					openGitHubTarget(
-						`https://github.com/h0tp-ftw/ankimon/commit/${encodeURIComponent(sha)}`,
+						`https://github.com/dankot12/ankimon/commit/${encodeURIComponent(sha)}`,
 						'Could not open the commit in your browser.',
 					);
 				});
@@ -1747,10 +1747,10 @@
 		const target = sourceLinkTarget(sourceType, sourceName);
 		const name = target.sourceName;
 		const ref = (name || 'main').split('/').map(encodeURIComponent).join('/');
-		if (target.sourceType === 'pr') return `https://github.com/h0tp-ftw/ankimon/pull/${ref}`;
-		if (target.sourceType === 'release') return `https://github.com/h0tp-ftw/ankimon/releases/tag/${ref}`;
-		if (target.sourceType === 'tag') return `https://github.com/h0tp-ftw/ankimon/tree/${ref}`;
-		return `https://github.com/h0tp-ftw/ankimon/tree/${ref}`;
+		if (target.sourceType === 'pr') return `https://github.com/dankot12/ankimon/pull/${ref}`;
+		if (target.sourceType === 'release') return `https://github.com/dankot12/ankimon/releases/tag/${ref}`;
+		if (target.sourceType === 'tag') return `https://github.com/dankot12/ankimon/tree/${ref}`;
+		return `https://github.com/dankot12/ankimon/tree/${ref}`;
 	}
 
 	function installActiveBranch() {

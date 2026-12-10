@@ -89,7 +89,6 @@ PRE_STUB_MODULES = {
     "Ankimon.pyobj.download_sprites",  # spawns download threads
     "Ankimon.pyobj.backup_files",  # touches the filesystem
     "Ankimon.pyobj.migration_dialog",  # shows blocking Qt dialogs
-    "Ankimon.functions.rate_addon_functions",  # reads rate_this.json on import
     "Ankimon.functions.ankimon_hooks_to_poke_engine",  # C extension bridge
     "Ankimon.pyobj.tip_of_the_day",  # from aqt.qt import * at class level
 }

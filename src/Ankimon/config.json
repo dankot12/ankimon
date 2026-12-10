@@ -53,7 +53,7 @@
     "gui.hud_enemy_shiny_indicator": true,
     "gui.hud_player_shiny_indicator": true,
 
-    "audio.sound_effects": false,
+    "audio.sound_effects": true,
     "audio.sounds": true,
     "audio.battle_sounds": false,
 

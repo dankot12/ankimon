@@ -94,9 +94,7 @@ With these improvements, trainers can enjoy a more polished, streamlined, and fe
 
 🎉 **Don't miss out! Join us today and become part of our rapidly growing community!** 🎉
 
-🔗 **Join the Discord Server Now!** 👉 [Join the Discord Server](https://discord.gg/AvCESmPGfy)
 
-Link: https://discord.gg/AvCESmPGfy
 
 🌟 Let's catch 'em all together! See you there, Trainers! ⚡
 

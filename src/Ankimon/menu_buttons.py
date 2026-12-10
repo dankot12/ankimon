@@ -307,10 +307,6 @@ def create_menu_actions(
     help_menu.addAction(nature_chart_action)
 
     # Join Discord
-    join_discord_action = QAction(mw.translator.translate("join_discord_button"), mw)
-    join_discord_action.setMenuRole(QAction.MenuRole.NoRole)
-    join_discord_action.triggered.connect(join_discord_url)
-    help_menu.addAction(join_discord_action)
 
     # Open Ankimon Leaderboard
     open_leaderboard_action = QAction(("Ankimon Leaderboard"), mw)
@@ -343,10 +339,6 @@ def create_menu_actions(
     help_menu.addAction(report_bug_action)
 
     # Rate Addon
-    rate_action = QAction(mw.translator.translate("rate_this_button"), mw)
-    rate_action.setMenuRole(QAction.MenuRole.NoRole)
-    rate_action.triggered.connect(rate_addon_url)
-    mw.pokemenu.addAction(rate_action)
 
     update_action = QAction(mw.translator.translate("ankimon_update_button"), mw)
     update_action.setMenuRole(QAction.MenuRole.NoRole)

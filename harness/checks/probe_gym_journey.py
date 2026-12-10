@@ -108,6 +108,27 @@ assert not journey_mode.fight_active(), "no one left standing"
 assert str(main.individual_id) == others[0]
 assert journey_mode.load_state()["stage"] == 2, "the stage stays open"
 
+# A save from before the database: progress and badge numbers carry over.
+from Ankimon.resources import user_path
+
+old_file = user_path / "journey.json"
+assert not old_file.exists(), f"refusing to overwrite {old_file}"
+db.execute("DELETE FROM user_data WHERE key = ?", (journey_mode.JOURNEY_KEY,))
+db.execute("DELETE FROM badges WHERE badge_id = ?", (str(badge),))
+s.achievements[str(badge)] = False
+db.save_badge("68", {"id": 68, "achieved": True})
+s.achievements["68"] = True
+old = journey.default_state()
+old.update(stage=2, wins=["rival1", "roxanne"], badges=["Stone Badge"])
+journey.save_state(str(old_file), old)
+try:
+    journey_mode.setup()
+finally:
+    old_file.unlink()
+assert journey_mode.load_state()["stage"] == 2
+stored = {str(b["badge_id"]) for b in db.get_all_badges()}
+assert str(badge) in stored and "68" not in stored, stored
+
 # A revive clears the wait.
 resting = journey_mode.load_resting()
 assert recovery.use_item(resting, active, "revive")

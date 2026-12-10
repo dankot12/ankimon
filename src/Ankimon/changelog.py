@@ -23,10 +23,10 @@ def _log_info(message: str) -> None:
 
 def download_changelog():
     try:
-        github_url = f"https://raw.githubusercontent.com/h0tp-ftw/ankimon/refs/heads/main/assets/changelogs/{addon_ver}.md"
+        github_url = f"https://raw.githubusercontent.com/dankot12/ankimon/refs/heads/main/assets/changelogs/{addon_ver}.md"
         github_content = read_github_file(github_url)
         if github_content is None:
-            github_url = "https://raw.githubusercontent.com/h0tp-ftw/ankimon/refs/heads/main/assets/changelogs/unknown.md"
+            github_url = "https://raw.githubusercontent.com/dankot12/ankimon/refs/heads/main/assets/changelogs/unknown.md"
             github_content = read_github_file(github_url)
         return github_content
     except Exception as e:

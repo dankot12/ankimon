@@ -96,7 +96,7 @@ class UpdateManagerBridge(QObject):
 
     @pyqtSlot(result=bool)
     def openGitHub(self):
-        opened = QDesktopServices.openUrl(QUrl("https://github.com/h0tp-ftw/ankimon"))
+        opened = QDesktopServices.openUrl(QUrl("https://github.com/dankot12/ankimon"))
         if not opened:
             self._log_error(
                 "Could not open Ankimon's GitHub page in the default browser."
@@ -115,7 +115,7 @@ class UpdateManagerBridge(QObject):
             or url.password()
             or url.port(-1) not in (-1, 443)
             or not (
-                path == "/h0tp-ftw/ankimon" or path.startswith("/h0tp-ftw/ankimon/")
+                path == "/dankot12/ankimon" or path.startswith("/dankot12/ankimon/")
             )
         ):
             self._log_error(f"Rejected invalid Update Manager GitHub URL: {target}")
@@ -666,7 +666,7 @@ class UpdateManagerBridge(QObject):
                 ) or {
                     "name": installed_name,
                     "zipball_url": (
-                        f"https://github.com/h0tp-ftw/ankimon/archive/"
+                        f"https://github.com/dankot12/ankimon/archive/"
                         f"refs/tags/{quote(installed_name, safe='')}.zip"
                     ),
                 }
