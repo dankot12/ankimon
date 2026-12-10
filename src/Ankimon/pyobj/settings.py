@@ -43,6 +43,7 @@ DEFAULT_CONFIG = {
     "controls.team_cycle_count": 3,
     "controls.key_for_opening_closing_ankimon": "Ctrl+Shift+P",
     "controls.allow_to_choose_moves": False,
+    "battle.flashcard_rules": True,
     "gui.animate_time": True,
     "gui.gif_in_collection": True,
     "gui.gif_mode_override": False,

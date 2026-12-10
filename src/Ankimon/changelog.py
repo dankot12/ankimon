@@ -2,7 +2,6 @@ import time
 from typing import Union
 
 from aqt import gui_hooks, mw
-from aqt.utils import showWarning
 
 from .resources import addon_ver, addon_dir
 from .utils import read_github_file, read_local_file, compare_files, write_local_file
@@ -41,13 +40,10 @@ def check_and_show_changelog(online_connectivity: bool, ssh: bool, no_more_news:
     generation = getattr(services, "_background_generation", 0)
 
     def display(result: Union[Exception, str, None]):
-        if isinstance(result, Exception):
-            show_warning_with_traceback(
-                parent=mw, exception=result, message="Error connecting to GitHub:"
-            )
-            return
-        if result is None:
-            showWarning("Failed to retrieve Ankimon content from GitHub.")
+        # The news file is optional (offline, or this version has none), so a
+        # failed download is logged and never interrupts the player.
+        if result is None or isinstance(result, Exception):
+            _log_info(f"No update news to show: {result}")
             return
         local_content = read_local_file(update_infos_md)
         if not compare_files(local_content, result):

@@ -28,6 +28,12 @@ Later tours cast rivals from a pool of 25 and shuffle who sits in the Elite Four
 - In a story fight you can use your party of six (your chosen team first, then your highest levels).
 - You are never stuck: if everyone is resting, the closest one gets back up. With only one Pokemon, it recovers instantly.
 
+### Your cards decide the battle
+- Get a whole round right and your move lands, with a 50% chance to dodge the enemy.
+- Press "Again" once and your Pokemon misses, and the enemy hits you.
+- Pick your move with the buttons under the battle window (keys 1-4 or X/Y/A/B there, Shift+X/Y/A/B while reviewing, Shift+H for details). Without a pick, the game chooses.
+- The same window has the **Gym Journey** button that shows your progress and starts the next story fight.
+
 ### Streaks hit harder
 - **3 correct answers in a row:** your next attack is a critical hit.
 - **6 in a row:** your Pokemon attacks twice.
@@ -52,15 +58,9 @@ To pick your own attacks, turn on move choosing in the Ankimon settings. **Smart
 
 **Back up first.** On the first start your save is converted to a database. In Anki, open **Tools > Add-ons**, select Ankimon, click **View Files**, close Anki, and copy that folder somewhere safe.
 
-Build the install file (the battle engine is a git submodule, so GitHub's "Download ZIP" is not enough):
+Download **Ankimon.ankiaddon** from the [latest release](https://github.com/dankot12/ankimon/releases/latest).
 
-```bash
-git clone --recurse-submodules https://github.com/dankot12/ankimon.git
-cd ankimon/src/Ankimon
-zip -r ../../Ankimon.ankiaddon . -x '*__pycache__*'
-```
-
-In Anki choose **Tools > Add-ons > Install from file...**, pick `Ankimon.ankiaddon` and restart. It uses the same add-on ID as the original, so your saved `user_files` are kept. Sprites are downloaded the first time you start it.
+In Anki choose **Tools > Add-ons > Install from file...**, pick `Ankimon.ankiaddon` (or just double-click it) and restart. It uses the same add-on ID as the original, so your saved `user_files` are kept. Sprites are downloaded the first time you start it.
 
 ## Notes
 - Found a bug? Open an [issue](https://github.com/dankot12/ankimon/issues).

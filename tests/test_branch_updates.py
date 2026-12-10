@@ -506,13 +506,14 @@ def test_changelog_started_before_profile_open_waits_for_first_idle_window(monke
         "call_when_anki_idle",
         lambda callback, **kwargs: idle.append(callback),
     )
-    warning = MagicMock()
-    monkeypatch.setattr(changelog, "showWarning", warning)
+    logged = MagicMock()
+    monkeypatch.setattr(changelog, "_log_info", logged)
 
     changelog.check_and_show_changelog(True, True, False)
     queued[0](None)
-    warning.assert_not_called()
+    logged.assert_not_called()
     assert len(idle) == 1
     window.col = object()
     idle.pop()()
-    warning.assert_called_once()
+    # A missing news file is only logged, never shown to the player.
+    logged.assert_called_once()

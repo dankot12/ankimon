@@ -19,6 +19,8 @@ from .functions.battle_functions import (
 from .functions.drawing_utils import tooltipWithColour
 from .functions.pokedex_functions import find_details_move
 from .business import type_compatibility_multiplier
+
+DODGE_CHANCE = 0.5  # after a round with no "Again"
 from .utils import (
     safe_get_random_move,
     play_effect_sound,
@@ -448,7 +450,22 @@ def on_review_card(*args):
             )
             enemy_attack = "splash"
             color_move = None
-            if enemy_active and (opponent_forced or multiplier < 1):
+            # Flashcard rules: the enemy attacks every turn. Get the whole round
+            # right and you may dodge it; miss a card and your own attack fails.
+            flashcard_rules = bool(settings_obj.get("battle.flashcard_rules"))
+            round_missed = ankimon_tracker_obj.round_missed
+            ankimon_tracker_obj.round_missed = False
+            dodged = (
+                flashcard_rules
+                and enemy_active
+                and not opponent_forced
+                and not round_missed
+                and random.random() < DODGE_CHANCE
+            )
+            enemy_attacks_now = (
+                not dodged if flashcard_rules else multiplier < 1
+            )
+            if enemy_active and (opponent_forced or enemy_attacks_now):
                 enemy_attack = opponent_forced or random.choice(
                     enemy_pokemon.attacks or ["splash"]
                 )
@@ -465,7 +482,10 @@ def on_review_card(*args):
 
             if enemy_active and main_pokemon.hp > 0:
                 if not lost_turn_to_swap and not user_forced:
-                    if smart_battle_enabled(settings_obj):
+                    picked = getattr(ankimon_tracker_obj, "chosen_move", None)
+                    if picked in (main_pokemon.attacks or []):
+                        user_attack = picked
+                    elif smart_battle_enabled(settings_obj):
                         user_attack = choose_best_move(
                             main_pokemon,
                             enemy_pokemon,
@@ -483,6 +503,17 @@ def on_review_card(*args):
                             services.ui.choose_move(main_pokemon.attacks) or user_attack
                         )
                 color_move = user_attack
+
+            missed_attack = (
+                flashcard_rules
+                and round_missed
+                and enemy_active
+                and not user_forced
+                and not lost_turn_to_swap
+            )
+            if missed_attack:
+                user_attack = "splash"
+                color_move = enemy_attack
 
             color = "#F0B27A"
             if color_move:
@@ -608,6 +639,17 @@ def on_review_card(*args):
                 formatted_battle_log = (
                     f"{swapped_name} is switching in and lost its turn!\n"
                     + (formatted_battle_log or "")
+                )
+
+            if missed_attack:
+                formatted_battle_log = (
+                    f"{main_pokemon.name.capitalize()} lost focus and missed!\n"
+                    f"{formatted_battle_log or ''}"
+                )
+            if dodged:
+                formatted_battle_log = (
+                    f"{main_pokemon.name.capitalize()} dodged the attack!\n"
+                    f"{formatted_battle_log or ''}"
                 )
 
             if any(hit["critical"] for hit in player_hits):

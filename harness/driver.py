@@ -25,6 +25,12 @@ class Driver:
     """Drives one headless Ankimon session."""
 
     def __init__(self, **kwargs):
+        # The random dodge and missed attacks would make every battle check a
+        # coin toss, so they are off here unless a check asks for them.
+        kwargs["settings_overrides"] = {
+            "battle.flashcard_rules": False,
+            **(kwargs.get("settings_overrides") or {}),
+        }
         self.env = start_session(**kwargs)
         self.services = self.env.services
         self.events = self.env.events

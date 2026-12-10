@@ -52,6 +52,8 @@ class AnkimonTracker:
         self.session_time = 0
 
         self.focus = Focus()  # correct answers in a row power up attacks
+        self.chosen_move = None  # picked on the move bar; None = automatic
+        self.round_missed = False  # an "Again" since the last battle turn
 
         # Tracking for multiplier
         self.multiplier = 1
@@ -227,6 +229,8 @@ class AnkimonTracker:
 
         self.last_review_grade = grade
         self.focus.record(grade)
+        if multiplier_grade == "again":
+            self.round_missed = True
         if grade == "again":
             # Reset streak
             self.card_streak = 0

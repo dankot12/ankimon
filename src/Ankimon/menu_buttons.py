@@ -174,7 +174,12 @@ def create_menu_actions(
         qconnect(ankimon_window_action.triggered, test_window.open_dynamic_window)
 
         # Gym Journey and fainting recovery
+        from aqt import gui_hooks
+
         from . import journey_mode
+        from .pyobj.move_bar import add_reviewer_shortcuts
+
+        gui_hooks.state_shortcuts_will_change.append(add_reviewer_shortcuts)
 
         def _challenge_next():
             if journey_mode.start_fight():
@@ -183,7 +188,28 @@ def create_menu_actions(
                 if not test_window.isVisible():
                     test_window.open_dynamic_window()
 
+        def _battle_now():
+            # Asking Anki for "review" while already reviewing wipes the Pokemon panel.
+            if mw.state != "review":
+                mw.moveToState("review")
+            if not test_window.isVisible():
+                test_window.open_dynamic_window()
+
+        def _choose_next_move():
+            from .classes.choose_move_dialog import MoveSelectionDialog
+            from .pyobj import move_bar
+            from .services import services
+
+            dialog = MoveSelectionDialog(services.main_pokemon.attacks, parent=mw)
+            if dialog.exec() and dialog.selected_move:
+                services.tracker.chosen_move = None  # so picking never toggles it off
+                move_bar.choose_move(
+                    list(services.main_pokemon.attacks).index(dialog.selected_move)
+                )
+
         for label, handler in (
+            ("Battle Now", _battle_now),
+            ("Choose Next Move", _choose_next_move),
             ("Gym Journey: Challenge Next", _challenge_next),
             ("Gym Journey: Progress", journey_mode.show_progress),
             ("Help a Pokemon Recover", journey_mode.revive_dialog),

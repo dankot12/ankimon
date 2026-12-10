@@ -32,6 +32,8 @@ from PyQt6.QtWidgets import (
 
 from ..utils import get_item_sprite_path, random_item, load_custom_font, play_effect_sound
 
+from . import move_bar
+from .move_bar import MoveBar
 from .battle_animation import Animator, build_frames, draw_effects
 
 from ..functions.drawing_utils import draw_gender_symbols, draw_stat_boosts
@@ -164,6 +166,10 @@ class TestWindow(QWidget):
         self.button_widget.setLayout(self.button_layout)
         layout.addWidget(self.button_widget)
         self.button_widget.hide()
+
+        self.move_bar = MoveBar(self)
+        layout.addWidget(self.move_bar)
+        self.move_bar.hide()
 
         # Initial Logo
         image_path = addon_dir / "ankimon_logo.png"
@@ -1236,7 +1242,16 @@ class TestWindow(QWidget):
             return
         self._paint_first_encounter()
 
+    def _show_move_bar(self):
+        self.move_bar.refresh()
+        self.move_bar.show()
+
+    def keyPressEvent(self, event):
+        if not move_bar.handle_key(event):
+            super().keyPressEvent(event)
+
     def _paint_first_encounter(self):
+        self._show_move_bar()
         new_label = self.pokemon_display_first_encounter()
         self.main_label.setPixmap(new_label.pixmap())
         self.button_widget.hide()
@@ -1276,6 +1291,7 @@ class TestWindow(QWidget):
             return
 
         # Update the existing label without clearing the layout
+        self._show_move_bar()
         new_label = self.pokemon_display_battle()
         self.main_label.setPixmap(new_label.pixmap())
         self.button_widget.hide()
@@ -1479,6 +1495,7 @@ class TestWindow(QWidget):
             lambda: self._reset_window_title(self._trigger_catch_pokemon),
         )
 
+        self.move_bar.hide()
         self.button_widget.show()
         self.setStyleSheet("background-color: rgb(177,147,209);")
         self.current_view = "death"
