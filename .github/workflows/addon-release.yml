@@ -1,14 +1,14 @@
 name: Release Ankimon.ankiaddon
 
-# Push a version tag (for example 2.5.1-E) and the add-on is built and attached
+# Push a version tag (for example v1.0) and the add-on is built and attached
 # to a GitHub release. Needs no secrets beyond the built-in token.
 on:
   push:
-    tags: ['[0-9]*']
+    tags: ['[0-9]*', 'v[0-9]*']
   workflow_dispatch:
     inputs:
       tag:
-        description: "Version tag to release (e.g. 2.5.1-E)"
+        description: "Version tag to release (e.g. v1.0)"
         required: true
 
 permissions:
