@@ -157,3 +157,14 @@ resting = journey_mode.load_resting()
 assert recovery.use_item(resting, active, "revive")
 
 print("probe_gym_journey: OK")
+
+# Every badge hands out its stone exactly once.
+from Ankimon import journey_mode as _jm
+from Ankimon.services import services as _svc
+
+_svc.db.set_user_data(_jm.STONES_KEY, [])
+before = (_svc.db.get_item("moon-stone") or {}).get("quantity", 0)
+assert _jm._give_stone("Stone Badge") == "moon-stone"
+assert _jm._give_stone("Stone Badge") is None
+assert _svc.db.get_item("moon-stone")["quantity"] == before + 1
+print("badge stones: OK")

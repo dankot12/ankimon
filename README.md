@@ -15,6 +15,8 @@ This project is built on [**Ankimon**](https://github.com/Unlucky-Life/ankimon),
 - **Wild encounters in between:** 25 to 30 wild Pokemon before the next challenger is ready.
 - **Losing is not the end:** the stage stays open and you can try again.
 
+Winning a gym gives you its badge and an evolution stone for your Item Bag.
+
 ### It never ends
 After you become Champion a new tour starts, stronger than the last, with its own storyline. Five arcs rotate:
 *The Great Forgetting*, *A Rival's Comeback Tour*, *The Mirror Cup*, *What Your Rival Remembers* and *The Sleeper Under Sootopolis*.

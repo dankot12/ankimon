@@ -64,6 +64,8 @@ def setup():
     _import_old_journey()
     _import_old_resting()
     _install_badge_sprites()
+    for badge in load_state().get("badges", []):  # badges won before stones existed
+        _give_stone(badge)
 
 
 def _import_old_journey():
@@ -136,6 +138,32 @@ def _award(badge_id):
     return True
 
 
+# Each badge comes with an evolution stone, once.
+BADGE_STONES = {
+    "Stone Badge": "moon-stone", "Knuckle Badge": "dusk-stone",
+    "Dynamo Badge": "thunder-stone", "Heat Badge": "fire-stone",
+    "Balance Badge": "sun-stone", "Feather Badge": "shiny-stone",
+    "Mind Badge": "dawn-stone", "Rain Badge": "water-stone",
+    "Champion": "leaf-stone",
+}
+STONES_KEY = "gym_stones"
+
+
+def _give_stone(badge):
+    """Give the badge's stone unless it was already given. Returns its name."""
+    db = services.db
+    if db is None or badge not in BADGE_STONES:
+        return None
+    given = list(db.get_user_data(STONES_KEY, None) or [])
+    if badge in given:
+        return None
+    from .utils import give_item
+
+    give_item(BADGE_STONES[badge])
+    db.set_user_data(STONES_KEY, given + [badge])
+    return BADGE_STONES[badge]
+
+
 # ---- the journey -----------------------------------------------------------
 
 def apply_trainer_pokemon(pokemon_data):
@@ -194,9 +222,14 @@ def advance_after_enemy_faint():
     if kind == "next":
         return
     extra = ""
-    badge_id = journey.BADGE_IDS.get(info.get("badge"))
+    badge = info.get("badge")
+    badge_id = journey.BADGE_IDS.get(badge)
     if badge_id is not None and _award(badge_id):
-        extra = f"<br><br><b>You received the {info['badge']}!</b>"
+        art = (badges_path / f"{badge_id}.png").as_uri()
+        extra = f"<br><br><img src='{art}' width='96'><br><b>You received the {badge}!</b>"
+    stone = _give_stone(badge)
+    if stone:
+        extra += f"<br><b>Reward: a {stone.replace('-', ' ').title()}</b> (it's in your Item Bag)"
     nxt = journey.current_stage(state)
     if nxt:
         extra += f"<br><br>Next: {nxt['title']}: {nxt['name']}"
