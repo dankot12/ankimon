@@ -1,7 +1,65 @@
-
-/src/Ankimon/classes/__pycache__
-__pycache__/
+src/Ankimon/user_files/badges.json
+src/Ankimon/user_files/items.json
+src/Ankimon/user_files/mainpokemon.json
+src/Ankimon/user_files/mypokemon.json
+src/Ankimon/user_files/data.json
+src/Ankimon/user_files/team.json
+src/Ankimon/user_files/rate_this.json
+src/Ankimon/user_files/config.obf
+src/Ankimon/user_files/pokemon_history.json
+# ^ in case user makes changes
+src/Ankimon/addon_sprites/trainers/h0tp.png
+# ^ to ignore my custom sprite xD
+src/Ankimon/meta.json
+src/Ankimon/user_files/backups
+*.log
 *.pyc
-.pytest_cache/
-raid-server/*.exe
-raid-server/ankimon-raid-server
+.vscode
+.gemini
+# Ignore skill directories inside .agents/skills/ that start with a dot
+.agents/skills/.*
+scratch/
+debug_console.py
+src/Ankimon/user_files/todays_shop.json
+src/Ankimon/user_files/meta.json
+.DS_Store
+# HelpInfos has to be fetched from the web
+src/Ankimon/HelpInfos.html
+# changelog
+src/Ankimon/updateinfos.md
+.aider*
+*.env
+cycle_keys.py
+src/Ankimon/user_files/download_complete.flag
+# SQLite databases + sidecars (-journal from default rollback mode; -shm/-wal when WAL is opted in)
+src/Ankimon/user_files/ankimon.db
+src/Ankimon/user_files/ankimon.db-journal
+src/Ankimon/user_files/ankimon.db-shm
+src/Ankimon/user_files/ankimon.db-wal
+src/Ankimon/user_files/ankimonDEV.db
+src/Ankimon/user_files/ankimonDEV.db-journal
+src/Ankimon/user_files/ankimonDEV.db-shm
+src/Ankimon/user_files/ankimonDEV.db-wal
+src/Ankimon/user_files/ankimon - Copy.db
+src/Ankimon/user_files/ankimon - Copy.db-journal
+src/Ankimon/user_files/ankimonDEV - Copy.db
+src/Ankimon/user_files/ankimonDEV - Copy.db-journal
+src/Ankimon/user_files/json/*
+# Sprites are downloaded on first run, not tracked in git.
+# Source of truth: https://github.com/h0tp-ftw/ankimon-sprites
+src/Ankimon/user_files/sprites/
+src/Ankimon/user_files/update_state.json
+src/Ankimon/user_files/sprites_update_state.json
+src/Ankimon/user_files/sprites_local_manifest.json
+tests/encounter_weighting_simulations/simulation_report.txt
+tests/encounter_weighting_simulations/simulation_results.json
+venv/
+# Tier-2 agent-harness env (venv + locally-extracted Qt libs); recreate with
+# harness/setup_tier2.sh. Large + machine-specific, never committed.
+.tier2/
+__pycache__/
+# coverage.py artifacts from `harness/check.py --coverage` (dev-only measurement)
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml

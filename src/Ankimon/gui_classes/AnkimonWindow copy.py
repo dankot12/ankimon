@@ -79,7 +79,7 @@ class TestWindow(QWidget):
         global attack_counter, merged_pixmap, window
         attack_counter = 0
         caught = 0
-        id = int(search_pokedex(name.lower(), "num"))
+        id = int(search_pokedex(name.lower(), "species_id"))
         # Capitalize the first letter of the Pokémon's name
         lang_name = get_pokemon_diff_lang_name(int(id))
         name = name.capitalize()
@@ -179,7 +179,7 @@ class TestWindow(QWidget):
             lvl = (f"{level}")
             #gender_text = (f"{gender}")
             mainlvl = (f"{mainpokemon_level}")
-            
+
             # Convert gender name to symbol - this function is from Foxy-null
             if gender == "M":
                 gender_symbol = "♂"
@@ -191,8 +191,8 @@ class TestWindow(QWidget):
                 gender_symbol = ""  # None
 
             # custom font
-            custom_font = load_custom_font(int(26), int(settings_obj.get("misc.language",11)))
-            msg_font = load_custom_font(int(32), int(settings_obj.get("misc.language",11)))
+            custom_font = load_custom_font(int(26), int(settings_obj.get("misc.language")))
+            msg_font = load_custom_font(int(32), int(settings_obj.get("misc.language")))
             mainpokemon_lang_name = get_pokemon_diff_lang_name(int(mainpokemon_id))
             # Draw the text on top of the image
             # Adjust the font size as needed
@@ -309,8 +309,8 @@ class TestWindow(QWidget):
         mainlvl = (f"{mainpokemon_level}")
 
         # custom font
-        custom_font = load_custom_font(int(28), int(settings_obj.get("misc.language",11)))
-        msg_font = load_custom_font(int(32), int(settings_obj.get("misc.language",11)))
+        custom_font = load_custom_font(int(28), int(settings_obj.get("misc.language")))
+        msg_font = load_custom_font(int(32), int(settings_obj.get("misc.language")))
 
         # Draw the text on top of the image
         # Adjust the font size as needed
@@ -368,7 +368,8 @@ class TestWindow(QWidget):
         # merge both images together
         painter = QPainter(merged_pixmap)
         # draw background to a specific pixel
-        painter.drawPixmap(0, 0, pixmap_bckg)
+        if settings_obj.get("gui.show_sprites_across_ankimon", True):
+            painter.drawPixmap(0, 0, pixmap_bckg)
         #item = str(item)
         if item.endswith("-up") or item.endswith("-max") or item.endswith("protein") or item.endswith("zinc") or item.endswith("carbos") or item.endswith("calcium") or item.endswith("repel") or item.endswith("statue"):
             painter.drawPixmap(200,50,item_pixmap)
@@ -382,14 +383,14 @@ class TestWindow(QWidget):
             painter.drawPixmap(200,90,item_pixmap)
 
         # custom font
-        custom_font = load_custom_font(int(26), int(settings_obj.get("misc.language",11)))
+        custom_font = load_custom_font(int(26), int(settings_obj.get("misc.language")))
         message_box_text = f"You have received a item: {item.capitalize()} !"
         # Draw the text on top of the image
         # Adjust the font size as needed
         painter.setFont(custom_font)
         painter.setPen(QColor(255,255,255))  # Text color
         painter.drawText(50, 290, message_box_text)
-        custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language",11)))
+        custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language")))
         painter.setFont(custom_font)
         #painter.drawText(10, 330, "You can look this up in your item bag.")
         painter.end()
@@ -435,12 +436,13 @@ class TestWindow(QWidget):
             # merge both images together
             painter = QPainter(merged_pixmap)
             # draw background to a specific pixel
-            painter.drawPixmap(0, 0, pixmap_bckg)
+            if settings_obj.get("gui.show_sprites_across_ankimon", True):
+                painter.drawPixmap(0, 0, pixmap_bckg)
             #item = str(item)
             painter.drawPixmap(200,90,item_pixmap)
 
             # custom font
-            custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language",11)))
+            custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language")))
             message_box_text = "You have received a badge for:"
             message_box_text2 = f"{badges[str(badge_number)]}!"
             # Draw the text on top of the image
@@ -449,7 +451,7 @@ class TestWindow(QWidget):
             painter.setPen(QColor(255,255,255))  # Text color
             painter.drawText(120, 270, message_box_text)
             painter.drawText(140, 290, message_box_text2)
-            custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language",11)))
+            custom_font = load_custom_font(int(20), int(settings_obj.get("misc.language")))
             painter.setFont(custom_font)
             #painter.drawText(10, 330, "You can look this up in your item bag.")
             painter.end()
@@ -459,7 +461,7 @@ class TestWindow(QWidget):
 
             return image_label
         except Exception as e:
-            showWarning(f"An error occured in badges window {e}")
+            show_warning_with_traceback(exception=e, message="An error occured in badges window")
 
     def pokemon_display_dead_pokemon(self):
         global pokemon_hp, name, id, level, type, caught_pokemon, caught
@@ -467,7 +469,7 @@ class TestWindow(QWidget):
         lang_name = get_pokemon_diff_lang_name(int(id))
         window_title = (f"Would you want let the  wild {lang_name} free or catch the wild {lang_name} ?")
         # Display the Pokémon image
-        pkmnimage_file = f"{int(search_pokedex(name.lower(),'num'))}.png"
+        pkmnimage_file = f"{int(search_pokedex(name.lower(),'species_id'))}.png"
         pkmnimage_path = frontdefault / pkmnimage_file
         pkmnimage_label = QLabel()
         pkmnpixmap = QPixmap()
@@ -561,7 +563,7 @@ class TestWindow(QWidget):
         Receive_Window.setMaximumHeight(320)
         Receive_Window.setLayout(layout)
         Receive_Window.show()
-    
+
     def display_item(self):
         Receive_Window = QDialog(mw)
         layout = QHBoxLayout()

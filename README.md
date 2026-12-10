@@ -1,74 +1,234 @@
-# Ankimon: Gym Journey
+## Ankimon Experimental Branch `(h0tp-ftw/ankimon)`
+ This repository is an **experimental branch** for [Ankimon](https://github.com/Unlucky-life/Ankimon) with new features and community-driven development. You can try out the latest features, but beware, you may also have bugs and issues!
 
-Study your Anki flashcards, and your Pokemon fight. This edition turns that into a story: earn eight Gym Badges, get past your rivals and the Elite Four, become Champion of Hoenn, and then keep going.
+---
 
-## Thank you
+### GitHub Contributors
+#### Ankimon Experimental: `h0tp-ftw/ankimon`
 
-This project is built on [**Ankimon**](https://github.com/Unlucky-Life/ankimon), created by [Unlucky-Life](https://github.com/Unlucky-Life) and its contributors. The catching, collecting, training and the whole idea of Pokemon living inside Anki are their work. Thank you for making it and for sharing the code. It is used here under the license in [LICENSE](LICENSE).
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/h0tp-ftw"><img src="https://github.com/h0tp-ftw.png?s=80" width="80px;" alt="h0tp-ftw"/><br /><sub><b>h0tp-ftw</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=h0tp-ftw" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/thepeacemonk"><img src="https://github.com/thepeacemonk.png?s=80" width="80px;" alt="thepeacemonk"/><br /><sub><b>thepeacemonk</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=thepeacemonk" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Axil12"><img src="https://github.com/Axil12.png?s=80" width="80px;" alt="Axil12"/><br /><sub><b>Axil12</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Axil12" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Someon1e"><img src="https://github.com/Someon1e.png?s=80" width="80px;" alt="Someon1e"/><br /><sub><b>Someon1e</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Someon1e" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/ArdentRoe"><img src="https://github.com/ArdentRoe.png?s=80" width="80px;" alt="ArdentRoe"/><br /><sub><b>ArdentRoe</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=ArdentRoe" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/abr-projects"><img src="https://github.com/abr-projects.png?s=80" width="80px;" alt="abr-Projects"/><br /><sub><b>abr-Projects</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=abr-Projects" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Zuukiny"><img src="https://github.com/Zuukiny.png?s=80" width="80px;" alt="Zuukiny"/><br /><sub><b>Zuukiny</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Zuukiny" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/gjgress"><img src="https://github.com/gjgress.png?s=80" width="80px;" alt="gjgress"/><br /><sub><b>gjgress</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=gjgress" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/richy431"><img src="https://github.com/richy431.png?s=80" width="80px;" alt="richy431"/><br /><sub><b>richy431</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=richy431" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/MrElektronz"><img src="https://github.com/MrElektronz.png?s=80" width="80px;" alt="MrElektronz"/><br /><sub><b>MrElektronz</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=MrElektronz" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Koconnor03"><img src="https://github.com/Koconnor03.png?s=80" width="80px;" alt="Koconnor03"/><br /><sub><b>Koconnor03</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Koconnor03" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/MORGANlTE"><img src="https://github.com/MORGANlTE.png?s=80" width="80px;" alt="MORGANlTE"/><br /><sub><b>MORGANlTE</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=MORGANlTE" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/OuraN2O"><img src="https://github.com/OuraN2O.png?s=80" width="80px;" alt="OuraN2O"/><br /><sub><b>OuraN2O</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=OuraN2O" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Unlucky-Life"><img src="https://github.com/Unlucky-Life.png?s=80" width="80px;" alt="Unlucky-Life"/><br /><sub><b>Unlucky-Life</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Unlucky-Life" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/hakimh2"><img src="https://github.com/hakimh2.png?s=80" width="80px;" alt="hakimh2"/><br /><sub><b>hakimh2</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=hakimh2" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/AIbrahimv2"><img src="https://github.com/AIbrahimv2.png?s=80" width="80px;" alt="AIbrahimv2"/><br /><sub><b>AIbrahimv2</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=AIbrahimv2" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/scotej"><img src="https://github.com/scotej.png?s=80" width="80px;" alt="scotej"/><br /><sub><b>scotej</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=scotej" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/maciej-baruch"><img src="https://github.com/maciej-baruch.png?s=80" width="80px;" alt="maciej-baruch"/><br /><sub><b>maciej-baruch</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=maciej-baruch" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/mathieulabs"><img src="https://github.com/mathieulabs.png?s=80" width="80px;" alt="mathieulabs"/><br /><sub><b>mathieulabs</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=mathieulabs" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/jupiterslegacy"><img src="https://github.com/jupiterslegacy.png?s=80" width="80px;" alt="jupiterslegacy"/><br /><sub><b>jupiterslegacy</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=jupiterslegacy" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/Nut2026"><img src="https://github.com/Nut2026.png?s=80" width="80px;" alt="Nut2026"/><br /><sub><b>Nut2026</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=Nut2026" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/slager2"><img src="https://github.com/slager2.png?s=80" width="80px;" alt="slager2"/><br /><sub><b>slager2</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=slager2" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/JadonKJones"><img src="https://github.com/JadonKJones.png?s=80" width="80px;" alt="JadonKJones"/><br /><sub><b>JadonKJones</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=JadonKJones" title="Code">💻</a></td>
+      <td align="center" valign="top" width="20%"><a href="https://github.com/esakkas24"><img src="https://github.com/esakkas24.png?s=80" width="80px;" alt="esakkas24"/><br /><sub><b>esakkas24</b></sub></a><br /><a href="https://github.com/h0tp-ftw/ankimon/commits?author=esakkas24" title="Code">💻</a></td>
+    </tr>
+  </tbody>
+</table>
 
-## What is different from the original
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
 
-### A story to play through
-- **Prologue:** Professor Birch hands you a stack of flashcards, because Pokemon in this region only respond to correct answers.
-- **16 chapters:** eight gym leaders (Roxanne to Juan), three rival fights, the Elite Four and Champion Wallace, each with their own dialogue and team.
-- **Gym Badges** are saved to your achievements as you win them.
-- **Wild encounters in between:** 25 to 30 wild Pokemon before the next challenger is ready.
-- **Losing is not the end:** the stage stays open and you can try again.
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 
-### It never ends
-After you become Champion a new tour starts, stronger than the last, with its own storyline. Five arcs rotate:
-*The Great Forgetting*, *A Rival's Comeback Tour*, *The Mirror Cup*, *What Your Rival Remembers* and *The Sleeper Under Sootopolis*.
+#### Ankimon: `Unlucky-Life/ankimon`
 
-### New faces every tour
-Later tours cast rivals from a pool of 25 and shuffle who sits in the Elite Four, including new characters. Meet someone again and they return as a challenger who remembers you.
+<a href="https://github.com/unlucky-life/ankimon/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=unlucky-life/ankimon&columns=4" />
+</a>
 
-### Your team matters
-- A fainted Pokemon **rests for 20 answered cards**, and your next one steps in.
-- A **berry** takes 10 cards off the wait, a **potion** 15, and a **revive** brings it back at once.
-- In a story fight you can use your party of six (your chosen team first, then your highest levels).
-- You are never stuck: if everyone is resting, the closest one gets back up. With only one Pokemon, it recovers instantly.
 
-### Battles
-- Choose your Pokemon's next move.
-- Answer "Again" and your attack misses. Answer correctly in a row for guaranteed critical hits, and eventually two attacks in one turn.
-- Animated battle window and sound effects, on by default.
+Made with [contrib.rocks](https://contrib.rocks).
 
-### Removed
-Donation links, the rating pop-up and the links to the original project's community pages.
 
-## Playing
 
-Everything is in the **Ankimon** menu under **Game**:
-- **Battle Now** starts studying your current deck.
-- **Choose Next Move** picks your attack.
-- **Gym Journey: Challenge Next** starts the next story fight.
-- **Gym Journey: Progress** shows how far you are.
+## Table of Contents
 
-To use an item on a resting Pokemon, open your Pokemon collection and click **Use item to recover**.
+- [Downloading the Experimental Ankimon Build](#downloading-the-experimental-ankimon-build)
+- [Instructions for Current Contributors](#instructions-for-current-contributors)
+- [I don't know how to CODE! Where do I start?](#i-dont-know-how-to-code-where-do-i-start)
+- [Instructions for New Contributors](#instructions-for-new-contributors)
+- [Need Help?](#need-help)
 
-## Install (or move from the original Ankimon)
+---
 
-If you already play Ankimon, your Pokemon, items, trainer and badges carry over. Nothing is lost, and you do not need to copy any files by hand.
+## Downloading the Experimental Ankimon Build
 
-**Step 1: get the install file.** On this page click **Code > Download ZIP** and unzip it. Open the `src` folder, open the `Ankimon` folder inside it, and select everything inside (not the folder itself). Compress that selection into a zip, and rename the zip to `Ankimon.ankiaddon`.
+Check the [**Releases**](https://github.com/h0tp-ftw/ankimon/releases) tab here! Make sure to **BACKUP** before updating! 
 
-**Step 2: install it over your current Ankimon.**
-1. Optional but wise: close Anki and copy your Ankimon folder somewhere safe as a backup. (In Anki, **Tools > Add-ons**, select Ankimon, **View Files** shows where it is.)
-2. In Anki, open **Tools > Add-ons > Install from file...** and choose `Ankimon.ankiaddon`.
-3. Restart Anki.
+Releases will be published every time a major pull request or a large number of pull requests are merged into `main`; in simple words, after a major change is added. 
 
-That is all. This edition uses the same add-on ID as the original, so Anki treats it as an update to your existing Ankimon and keeps your saved `user_files`.
+You can also download the source code directly, but this is NOT RECOMMENDED. If there is a specific fix or change you are looking for, you can download the individual files that are changed and replace those files.
 
-**Checked:** an original Ankimon with a played save (7 Pokemon, 4 achievements, Machop as main) was updated this way. After restarting, the same Pokemon and achievements were there, and the new Gym Journey menu worked.
+---
 
-Good to know:
-- The install file is large (about 550 MB) because it includes the sprites. That is normal.
-- A harmless line `An unexpected error occurred: unhashable type: 'dict'` may appear in Anki's console on start. It comes from the original add-on, not this edition.
-- The new gym journey saves to its own `journey.json`, created the first time you start it. The new gym badges (numbers 68 to 76) are added to your achievements when you earn them.
-- Animation and sound effects are on by default for new settings. If your saved settings already turn sound off, it stays off.
-- **If you install it as a brand new add-on instead** (for example you removed the original first), your saves are not carried over. Copy these files from your old backup into the new add-on's `user_files` folder: `mypokemon.json`, `mainpokemon.json`, `items.json`, `badges.json`, `team.json`, `data.json`, `rate_this.json`. Do not replace the whole folder, because it also holds the game data and sprites.
+## Instructions for Current Contributors
 
-## Notes
-- Requires an Anki version with PyQt6.
-- Found a bug? Open an [issue](https://github.com/dankot12/ankimon/issues).
-- Pokemon is the property of Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial fan project.
+- **Branching:** Always create a new branch for your changes.  
+  Name your branch using the format:
+  - `name/branch-name`
+  - e.g. If I am adding changes to achievement display, I named it as `h0tp/achievements-new-look`
+  
+  `main` is used to get changes from branches (after testing), it combines all the new changes to be combined into a "release".
+
+- **Pull Requests:** After making your changes, open a Pull Request (PR) to merge your branch into the `main` branch.  
+  Add a clear description of your changes in the PR.
+
+- **Testing**: For the PRs that are created here, please feel free to review these changes and try them out. We will merge them ONLY if contributors show that it is working properly :)
+
+- After major changes, I will merge it to `upstream` branch, and add a PR to merge it with the official Ankimon branch. 
+
+
+
+---
+
+## I don't know how to CODE! Where do I start?
+
+Both me (h0tp) and Unlucky started with barely any experience. You do not need ANY experience to start, as long as you have a **passion** for Ankimon and can spend some time learning new stuff! Ankimon is largely made using *Vibe-coding*, i.e. getting AI assistance with coding. 
+
+It is made 100% by volunteers that help in their spare time. Having more people (like you) will help to make Ankimon better! It is also made using Python (for functions) and JavaScript (for data storage), which are easy to learn!
+
+To get started:
+
+- Join our [Discord server](https://discord.gg/eY8jPHZw4z) and get the New Contributors role, so that we can help you out!
+- Download [VS Code](https://code.visualstudio.com/) for coding
+- Go through the [W3schools Python tutorial](https://www.w3schools.com/python/default.asp) - no need to learn and memorize every single topic in detail. Have a general understanding of what code looks like and how it works! 
+- Make some simple code for practice! For example, you could try making a calculator, or coding some new changes for Ankimon.
+- Go through the Ankimon code, especially [here](https://github.com/Unlucky-Life/ankimon/tree/main/src/Ankimon/functions) and learn about how functions work. For example, if it says 
+``` catchable = set()
+        for pokemon in self.excluded:
+            if self.can_catch(caught_pokemon, pokemon):
+                catchable.add(pokemon)
+        return catchable
+```
+Can you figure out what this code is actually trying to do? 
+- Start using AI! Use the AI service of your choice to get help with coding. Learn how to guide AI and spot the errors that AI makes in coding. 
+
+At this point, it is more important to let AI do the coding, and you should be able to *guide* it! Fixing the errors it makes will be your main concern. 
+
+---
+
+## Instructions for New Contributors
+
+1. **Fork this repository:**  
+   Click the "Fork" button at the top right of this page to create your own copy.
+
+2. **Make your changes:**  
+   Add your improvements or fixes in your forked repository.
+
+3. **Submit a Pull Request:**  
+   - Push your changes to your fork.
+   - Go to this repository and click "Pull request".
+   - Add a description of your changes and submit.
+
+4. **After your first accepted PR**, you will become access to this repository as a **maintainer** to help shape the project!
+You will also get access to our Discord channel for contributors and can collaborate on new features and fixes.
+
+---
+
+
+### Need Help?
+
+- Please reach out on the [Ankimon Discord server](https://discord.gg/eY8jPHZw4z)
+- You can also add to [Issues](../../issues) or [Discussions](../../discussions) tabs here
+
+___
+
+
+## Star History
+[![Star History Chart](https://api.star-history.com/svg?repos=unlucky-life/ankimon&type=Date)](https://www.star-history.com/#unlucky-life/ankimon&Date)
+
+Ankimon is an Anki addon designed to gamify your learning experience by allowing you to catch, collect, train, and fight with Pokémon within the Anki environment. With Ankimon, learning becomes an adventure where you can enhance your knowledge while having fun.
+
+Support my Caffeine Addiction (something that helps building this Addon):
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/A0A7SGLI8)
+
+## Features
+
+- **Pokémon Collection:** Catch and collect Pokémon as you progress through your Anki decks.
+- **Training:** Train your Pokémon to improve their abilities and strengths.
+- **Battles:** Engage in battles with other users on Pokémon Showdown to test your knowledge and skills.
+- **Interactive Learning:** Ankimon integrates seamlessly with Anki, enhancing your learning process by adding an element of excitement and challenge.
+
+## How to Use
+
+1. **Installation:** Download and install Ankimon addon for Anki.
+
+   **Important:** You need to download: „Data Files, Sprite Files and Badges and Item Sprites“!
+
+2. **Catch Pokémon:** As you review your Anki cards, encounter and catch Pokémon to add to your collection.
+   Your permanent Pokédex caught history remains recorded after releasing, evolving, or trading away a Pokémon. The reviewer Pokéball indicator, encounter Capture Requirements, and “Catch if uncollected” mode use this history, not just the Pokémon currently in your PC. Incoming traded Pokémon are recorded immediately; merely seeing a Pokémon does not count as catching it. Forms retain distinct caught records.
+   Use an escape item from the Bag to leave a battle and encounter a new Pokémon. A successful escape uses one item; if the encounter cannot be replaced, Ankimon reports whether the item was returned to your Bag.
+3. **Training:** Train your Pokémon using various methods to strengthen them for battles.
+
+   XP Share saves earned XP and friendship before opening a level-up moveset dialog. Cancelling or a dialog error keeps those rewards. Confirming updates only the moves, preserving mobile rewards and other edits saved while the dialog was open. Evolution checks then use the latest saved Pokémon and moves.
+
+   In the XP Share moveset dialog, select exactly four distinct moves to confirm. Duplicate spellings that differ only in capitalization, spaces, or hyphens count as one move and appear once. Each confirmed move is retained once, with retained moves keeping their original slots where possible. If fewer than four distinct moves are available in total, new moves are learned automatically without a dialog.
+
+   If the recipient was released, its species or moves changed, or you switched saves while the dialog was open, the old move choice is skipped. Use **Remember Attacks** on the intended Pokémon to teach skipped or declined moves later.
+
+   Use vitamins, wings, mochi, and effort candies from the Bag to train your main Pokémon's EVs (effort values). The item is consumed and the training saved together: if validation or saving fails, the attempt leaves your item and Pokémon unchanged. If mobile reviews are being resolved, wait for them to finish and try again. An item is still consumed when the EV caps (252 per stat, 510 total) prevent any gain.
+
+   HP training recalculates maximum HP without healing or reviving your Pokémon. Trained stats and the reviewer HP display update immediately. Training during an encounter preserves current HP, boosts, statuses, moves, held items, and field conditions, including copied stats from Transform and Aegislash's active stance.
+
+   In Pokémon details, a ready level evolution has an Evolve button even when an item evolution is also available; item requirements appear as hints. Use evolution items from the Bag, not the Pokémon details screen. If the same item can evolve a Pokémon into both a regional and a standard form, the active region's form takes priority; otherwise the standard form is chosen. Regional item evolutions with no standard alternative for that item remain available in any region.
+
+   When choosing a Pokémon for an item in the web Bag, search by its custom nickname, localized species name, or English species name (including internal names such as `wooperpaldea`). Custom nicknames remain separate from species names; automatically assigned English names do not replace localized species names.
+4. **Battles:** Challenge other users on Pokémon Showdown to battles using your trained Pokémon.
+5. **Bug Reporting:** If you encounter any issues or bugs, please report them on the [GitHub Issues Page](https://github.com/Unlucky-Life/ankimon/issues). Your feedback helps improve the addon for everyone.
+
+## Important Notes
+
+- **Startup and automatic dialogs:** Ankimon's background startup checks run independently of Anki's collection work. Startup dialogs, automatic update notifications, and automatic monthly-challenge dialogs wait until an Anki profile is open, Anki's progress indicator has finished, and other modal dialogs have closed. These prompts may therefore appear after startup sync completes.
+- **Mobile & Web Reviews:** After sync, mobile-review detection waits until Anki is idle. If a mobile battle replay is still running or paused, detection retries without blocking the interface. Resume or stop the current replay to let detection continue; open **Ankimon → Mobile & Web Reviews** to resolve pending battles manually.
+- **Linux OS** Before reporting an issue on Linux, make sure you check if it works with the package downloaded directly from the [Anki github](https://github.com/ankitects/anki/releases) as it could be a problem with the package maintained by a third party (distro maintainer or flatpak)
+- **Addon Status:** Ankimon is still in development. Please report any bugs you encounter to help improve the addon.
+- **Backup Files:** Migrating your legacy save now preserves "mypokemon.json" and "mainpokemon.json" and only archives them once the import is verified successful, so a failed or cancelled migration is safe to retry. We still recommend copying these files before updating as an extra precaution. Please check out my GitHub Ankimon Page before updating - I will let you know when an update is coming in.
+- **Backup Manager:** Legacy backups move from `ankimon_backups` beside the add-on to `Ankimon_Backups` in the current Anki profile. This archive migration runs in the background without delaying Ankimon's startup readiness; the rolling safety backup still runs before save migration. If that move is interrupted, Ankimon preserves originals whose copies cannot be verified and protects the migration's recovery copies from deletion; unrelated backups can still be deleted or rotated. Restore and Delete selections remain usable after a backup moves. If migration is running when you select one, try again shortly.
+- **Compatibility:** Currently, Ankimon is **only compatible with PyQt6**. Updates for compatibility with other versions will be provided in the future.
+
+## Screenshots
+<div style="display:flex;flex-wrap:wrap;justify-content:center;">
+  <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/d3d62c70-8473-407a-92b1-daf37817a9e6" alt="image" width="300" height="200">
+    <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/6a1a4979-10d1-4618-81f4-f8865caf7206" alt="image" width="250" height="300">
+  <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/ad3bf54f-24dd-4150-abdc-25aa23b6543a" alt="image" width="600" height="200">
+    <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/cf131fdc-1ff4-4d67-a6a3-e9d1ec2a3d42" alt="image" width="600" height="200">
+  <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/a6f2f1cf-e308-4a02-8c15-9f8a32b32cd7" alt="image" width="600" height="200">
+  <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/6bdd303d-3055-4520-b0ae-bc144c3d55b9" alt="image" width="400" height="200">
+  <img src="https://github.com/Unlucky-Life/ankimon/assets/77027147/ed6330ad-db26-4894-8375-869704a78a08" alt="image" width="400" height="200">
+</div>
+
+Start your Pokémon journey with Ankimon and make learning an adventure!
+![image](https://github.com/user-attachments/assets/1e5b9f0e-18c4-4115-a73e-08fc2e97f4d8)
+
+
+### NOTE - for any contributions, make sure to **create your own branch** instead of merging into `main`, and add pull requests with your changes. We will review these changes and merge onto `main` after testing them.
+
+## Honorable Mentions for current active contributors
+**h0tp** @h0tp-ftw
+**Peace** @thepeacemonk
+**Gill** @gykoh
+**richy** @richy431 

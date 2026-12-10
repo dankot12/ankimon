@@ -1,177 +1,97 @@
-import sys
-import json
-from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton
-from aqt.utils import showInfo
-from ..resources import user_path_credentials, mypokemon_path
-import json
+import threading
+
 import requests
-from aqt import mw # import setting values direct from init file 
 
-#ANKIMON_LEADERBOARD_API_URL = "https://ankimon.com/api/leaderboard"  # Replace with the actual API URL
-ANKIMON_LEADERBOARD_API_URL = "https://leaderboard-api.ankimon.com/update_stats"  # Replace with the actual API URL
+from ..services import services
 
-class ApiKeyDialog(QDialog):
-    def __init__(self):
-        super().__init__()
-        
-        self.setWindowTitle("Enter API Key and Username")
-        self.setGeometry(100, 100, 300, 200)
-        
-        # Layout
-        layout = QVBoxLayout()
-        
-        # Username input
-        self.username_label = QLabel("Username:")
-        self.username_input = QLineEdit(self)
-        self.username_input.setPlaceholderText("Enter your username")
-        layout.addWidget(self.username_label)
-        layout.addWidget(self.username_input)
-        
-        # API Key input
-        self.api_key_label = QLabel("API Key:")
-        self.api_key_input = QLineEdit(self)
-        self.api_key_input.setPlaceholderText("Paste your API key")
-        layout.addWidget(self.api_key_label)
-        layout.addWidget(self.api_key_input)
-        
-        # Submit button
-        self.submit_button = QPushButton("Submit", self)
-        self.submit_button.clicked.connect(self.submit)
-        layout.addWidget(self.submit_button)
-        
-        # Set layout
-        self.setLayout(layout)
 
-    def submit(self):
-        username = self.username_input.text()
-        api_key = self.api_key_input.text()
-        
-        if username and api_key:
-            credentials = {
-                "username": username,
-                "api_key": api_key
-            }
-            self.save_credentials(credentials)
-            self.accept()  # Close the dialog if everything is entered
-        else:
-            showInfo("Both fields must be filled out.")
-            
-    def save_credentials(self, credentials):
-        try:
-            # Save the new credentials as a single object
-            with open(user_path_credentials, "w", encoding="utf-8") as f:
-                json.dump(credentials, f, indent=4)
-            showInfo("Credentials saved successfully!")
-        except Exception as e:
-            showInfo(f"Error saving credentials: {e}")
+ANKIMON_LEADERBOARD_API_URL = "https://leaderboard-api.ankimon.com/update_stats"
+
+# Outcome of the last completed push ("ok", "http:503", "network", ...). The sync
+# is no longer a once-per-session event — TrainerCard.sync_leaderboard() runs it
+# from the gameplay write path — so the result is logged on transitions only: the
+# first push of a session and every change after it, rather than a line a minute
+# for the whole time a player is reviewing.
+_last_sync_outcome = None
+
 
 def sync_data_to_leaderboard(data):
-        
-        # First check if leaderboard is enabled in config
-        if not mw.settings_obj.get("misc.leaderboard",False):
-            return
+    """Synchronize player statistics with the Ankimon leaderboard server.
 
-        try:
-            # Load credentials from the file
-            with open(user_path_credentials, "r", encoding="utf-8") as f:
-                credentials = json.load(f)
-
-            # Extract username and api_key from the list of dictionaries
-            username = credentials.get("username")
-            api_key = credentials.get("api_key")
-
-            # Validate credentials
-            if not username or not api_key:
-                showInfo("Error: Missing credentials for Ankimon leaderboard. Please set up leaderboard from Ankimon menu or turn off in Settings.")
-                return
-
-
-            # Check if both username and api_key are available
-            if username and api_key:
-                request_data = {
-                    "username": username,
-                    "api_key": api_key,
-                    "stats": data
-                }
-
-                # Send a POST request to the leaderboard API
-                response = requests.post(
-                    ANKIMON_LEADERBOARD_API_URL,
-                    json=request_data
-                )
-
-                #showInfo(response.text)  # Show the response text for debugging
-
-                # Check if the request was successful
-                #if response.status_code == 200:
-                #    mw.logger.log("log","Data synced successfully to leaderboard!")
-                #else:
-                #    mw.logger.log("log",f"Failed to sync data to leaderboard. Status code: {response.status_code}")
-            #else:
-                #mw.logger.log("Credentials are missing (username or api_key)")
-
-        except requests.exceptions.RequestException as e:
-            showInfo(f"Error: Missing credentials for Ankimon leaderboard. Please set up leaderboard from Ankimon menu or turn off in Settings.\n\n {e}")
-        except Exception as e:
-            showInfo(f"Error: Missing credentials for Ankimon leaderboard. Please set up leaderboard from Ankimon menu or turn off in Settings.\n\n {e}")
-
-def get_unique_pokemon():
-
-    # Check if leaderboard syncing is enabled in config
-    if not mw.settings_obj.get("misc.leaderboard",False):
+    Credentials come from Settings and the HTTP request runs in a daemon thread
+    so review-time UI work is never blocked by the network.
+    """
+    if services.settings is None or not services.settings.get("misc.leaderboard"):
         return
 
     try:
-        with open(mypokemon_path, "r", encoding="utf-8") as file:
-            pokemon_data = json.load(file)
-            pokemon_info = {}  # Define as a dictionary
-            id_list = []  # Initialize id_list as an empty list
-            
-            for pokemon in pokemon_data:
-                pokemon_id = int(pokemon.get("id"))
-                
-                # Check if the pokemon_id is already in id_list
-                if pokemon_id not in id_list:
-                    id_list.append(pokemon_id)  # Add the ID to the list
-                    
-                    # Extract the name and individual_id
-                    individual_id = pokemon.get("individual_id")
-                    name = pokemon.get("name")
-                    
-                    # Add the extracted information to the dictionary with name as the key
-                    if individual_id:  # Make sure individual_id exists
-                        pokemon_info[name] = individual_id
-            
-        return len(pokemon_info)
+        username = services.settings.get("leaderboard.username", "")
+        api_key = services.settings.get("leaderboard.api_key", "")
+        if not username or not api_key:
+            print("Ankimon: Leaderboard sync skipped - credentials missing in settings")
+            return
+
+        request_data = {
+            "username": username,
+            "api_key": api_key,
+            "stats": data,
+        }
+
+        def send_request():
+            global _last_sync_outcome
+            try:
+                response = requests.post(
+                    ANKIMON_LEADERBOARD_API_URL,
+                    json=request_data,
+                    timeout=10,
+                )
+                if response.status_code == 200:
+                    outcome = "ok"
+                    message = "Ankimon: Data synced to leaderboard successfully"
+                else:
+                    outcome = f"http:{response.status_code}"
+                    message = (
+                        "Ankimon: Failed to sync data - "
+                        f"Status: {response.status_code}"
+                    )
+            except requests.exceptions.RequestException as e:
+                outcome = "network"
+                message = f"Ankimon: Leaderboard sync network error: {e}"
+            except Exception as e:
+                outcome = "error"
+                message = f"Ankimon: Unexpected leaderboard error: {e}"
+
+            if outcome != _last_sync_outcome:
+                _last_sync_outcome = outcome
+                print(message)
+
+        threading.Thread(target=send_request, daemon=True).start()
     except Exception as e:
-        showInfo(f"File not found: {mypokemon_path} or {e}")
-        return 1
+        print(f"Ankimon: Unexpected error preparing leaderboard sync: {e}")
 
-def get_total_pokemon():
-    try:
-        with open(mypokemon_path, "r", encoding="utf-8") as file:
-            pokemon_data = json.load(file)
-            total_pokemon = len(pokemon_data)
-            return total_pokemon
-    except:
-        showInfo(f"File not found: {mypokemon_path}")
-        return 1
 
-def get_shinies():
-    try:
-        with open(mypokemon_path, "r", encoding="utf-8") as file:
-            pokemon_data = json.load(file)
-            shinies = 0
-            for pokemon in pokemon_data:
-                if pokemon.get("shiny") is True:
-                    shinies += 1
-            
-            return shinies
-    except:
-        showInfo(f"File not found: {mypokemon_path}")
-        return 0
+def migrate_credentials_from_db() -> bool:
+    """Atomically move legacy leaderboard credentials into Settings.
 
-def show_api_key_dialog():
-    dialog = ApiKeyDialog()  # Create the dialog instance
-    dialog.exec()  # Show the dialog
+    Existing Settings values win per field. The database transaction stores any
+    missing replacements and retires the corresponding legacy rows together, so
+    a write failure cannot destroy the user's original credentials.
+    """
+    if services.db is None or services.settings is None:
+        return False
 
+    migrated = services.db.migrate_user_data_to_config(
+        {
+            "username": "leaderboard.username",
+            "api_key": "leaderboard.api_key",
+        }
+    )
+    if not migrated:
+        return False
+
+    # The DB transaction has already persisted these values. Update the live
+    # Settings object in place without issuing a second, non-atomic write.
+    services.settings.config.update(migrated)
+    services.settings.compute_gui_config()
+    print("Ankimon: Migrated and cleared legacy leaderboard credentials")
+    return True

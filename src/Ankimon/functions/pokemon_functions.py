@@ -1,7 +1,18 @@
-from ..resources import pokedex_path, next_lvl_file_path
 import csv
 import json
 import random
+import uuid
+from datetime import datetime
+
+from ..services import services
+
+from .pokedex_functions import get_base_experience, get_growth_rate, search_pokedex, search_pokedex_by_id, safe_int
+from .battle_functions import calculate_hp
+from ..resources import (
+    pokedex_path,
+    next_lvl_file_path,
+    learnset_path,
+)
 
 def pick_random_gender(pokemon_name):
     """
@@ -14,8 +25,8 @@ def pick_random_gender(pokemon_name):
     Returns:
         str: "M" for male, "F" for female, or "Genderless" for genderless Pokémon.
     """
-    with open(pokedex_path, 'r', encoding="utf-8") as file:
-        pokedex_data = json.load(file)
+    from .pokedex_functions import _load_pokedex_cache
+    pokedex_data = _load_pokedex_cache()
     pokemon_name = pokemon_name.lower()  # Normalize Pokémon name to lowercase
     pokemon = pokedex_data.get(pokemon_name)
     if not pokemon:
@@ -38,6 +49,25 @@ def pick_random_gender(pokemon_name):
     return gender
     # Randomly choose between "M" and "F"
 
+_next_lvl_cache = None
+
+def _load_next_lvl_cache():
+    global _next_lvl_cache
+    if _next_lvl_cache is None:
+        try:
+            _next_lvl_cache = {}
+            with open(next_lvl_file_path, 'r', encoding='utf-8') as file:
+                csv_reader = csv.DictReader(file, delimiter=';')
+                fieldnames = [field.strip() for field in csv_reader.fieldnames]
+                first_col = fieldnames[0]
+                for row in csv_reader:
+                    level_str = row[first_col]
+                    _next_lvl_cache[level_str] = row
+        except Exception as e:
+            print(f"Error loading next_lvl_cache: {e}")
+            _next_lvl_cache = {}
+    return _next_lvl_cache
+
 def calculate_max_hp_wildpokemon(enemy_pokemon):
     wild_pk_max_hp = enemy_pokemon.calculate_max_hp()
     return wild_pk_max_hp
@@ -52,36 +82,33 @@ def find_experience_for_level(group_growth_rate, level, remove_levelcap=True):
     if group_growth_rate == "medium":
         group_growth_rate = "medium-fast"
     elif group_growth_rate == "slow-then-very-fast":
-        group_growth_rate = "fluctuating"
+        group_growth_rate = "erratic"
     elif group_growth_rate == "fast-then-very-slow":
         group_growth_rate = "fluctuating"
     # Specify the growth rate and level you're interested in
     growth_rate = f'{group_growth_rate}'
     if level < 100:
-        # Open the CSV file
-        csv_file_path = str(next_lvl_file_path)  # Replace 'your_file_path.csv' with the actual path to your CSV file
-        with open(csv_file_path, 'r', encoding='utf-8') as file:
-            # Create a CSV reader
-            csv_reader = csv.DictReader(file, delimiter=';')
+        # Default if no row matches or the growth_rate column is unknown —
+        # prevents UnboundLocalError from breaking the level-up path.
+        experience = 0
+        cache = _load_next_lvl_cache()
+        row = cache.get(str(level))
+        if row:
+            experience = safe_int(row.get(growth_rate, 0))
 
-            # Get the fieldnames from the CSV file
-            fieldnames = [field.strip() for field in csv_reader.fieldnames]
-
-            # Iterate through rows and find the experience for the specified growth rate and level
-            for row in csv_reader:
-                if row[fieldnames[0]] == str(level):  # Use the first fieldname to access the 'Level' column
-                    experience = row[growth_rate]
-                    break
-
-            return experience
+        return max(1, experience)
     elif level > 99:
-        if group_growth_rate == "erractic":
+        # Default to the medium(-fast) curve for unknown growth rates,
+        # matching get_growth_rate's 'medium' fallback and preventing
+        # UnboundLocalError from breaking the level-up path.
+        experience = ((level + 1) ** 3) - (level ** 3)
+        if group_growth_rate == "erratic":
             if level + 1 < 50: # +1 was added to prevent -ve amounts of xp to come up (even though it wouldn't since the loop only takes in levels above 99)
                 experience = ((((level+1) ** 3) * (100 - (level+1))) // 50 - ((level ** 3) * (100 - level) // 50))
             elif 50 <= level < 68:
                 experience = (((level+1) ** 3) * (150 - (level+1)) // 100) - ((level ** 3) * (150 - level) // 100)
             elif 68 <= level:
-                experience = (((level+1) ** 3) * (1911 - 10 * (level+1)) // 500) - ((level ** 3) * (1911 - 10 * level) // 500)
+                experience = (((level+1) ** 3) * max(911, 1911 - 10 * (level+1)) // 500) - ((level ** 3) * max(911, 1911 - 10 * level) // 500)
             else:
                 experience = (((level+1) ** 3) * (160 - (level+1)) // 100) - ((level ** 3) * (160 - level) // 100)
         elif group_growth_rate == "fluctuating":
@@ -101,10 +128,7 @@ def find_experience_for_level(group_growth_rate, level, remove_levelcap=True):
             experience = ((6 * ((level+1) ** 3)) // 5 - 15 * ((level+1) ** 2) + 100 * (level+1) - 140) - ((6 * (level ** 3)) // 5 - 15 * (level ** 2) + 100 * level - 140)
         elif group_growth_rate == "slow":
             experience = ((5 * ((level+1) ** 3)) // 4) - ((5 * (level ** 3)) // 4)
-        return experience
-    
-
-import random
+        return max(1, experience)
 
 def shiny_chance():
     # Shiny Pokémon probability (1 in 4096 chance)
@@ -112,12 +136,78 @@ def shiny_chance():
     shiny = random.randint(1, SHINY_PROBABILITY) == 1
     return shiny
 
-import uuid
-import json
-from datetime import datetime
+# unused, archived
+# must fix missing fields if used
+#def create_caught_pokemon(enemy_pokemon, nickname):
+#    enemy_pokemon.stats["xp"] = 0
+#    ev = {
+#        "hp": 0,
+#        "atk": 0,
+#        "def": 0,
+#        "spa": 0,
+#        "spd": 0,
+#        "spe": 0
+#    }
+#    caught_pokemon = {
+#        "name": enemy_pokemon.name.capitalize(),
+#        "nickname": nickname,
+#        "level": enemy_pokemon.level,
+#        "gender": enemy_pokemon.gender,
+#        "id": enemy_pokemon.id,
+#        "ability": enemy_pokemon.ability,
+#        "type": enemy_pokemon.type,
+#        "stats": enemy_pokemon.stats,
+#        "ev": {"hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0},
+#        "iv": enemy_pokemon.iv,
+#        "attacks": enemy_pokemon.attacks,
+#        "base_experience": enemy_pokemon.base_experience,
+#        "current_hp": enemy_pokemon.calculate_max_hp(),
+#        "growth_rate": enemy_pokemon.growth_rate,
+#        "friendship": 0,
+#        "pokemon_defeated": 0,
+#        "everstone": False,
+#        "shiny": enemy_pokemon.shiny,
+#        "captured_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+#        "individual_id": str(uuid.uuid4()),
+#        "mega": False,
+#        "special_form": None,
+#    }
+#    return caught_pokemon
 
-def create_caught_pokemon(enemy_pokemon, nickname):
-    enemy_pokemon.stats["xp"] = 0
+from .learnset_retrieval import get_random_moves_for_pokemon  # noqa: F401,E303 — re-export for backwards compat
+
+def save_fossil_pokemon(pokemon_id):
+    # Create a dictionary to store the Pokémon's data
+    # add all new values like hp as max_hp, evolution_data, description and growth rate
+    name = search_pokedex_by_id(pokemon_id)
+    if not name or name == "Pokémon not found":
+        raise ValueError(f"Could not find fossil Pokemon for id {pokemon_id}")
+    id = pokemon_id
+    stats = search_pokedex(name, "baseStats")
+    if not isinstance(stats, dict):
+        raise ValueError(f"Missing base stats for fossil Pokemon '{name}'")
+    abilities = search_pokedex(name, "abilities")
+    if not isinstance(abilities, dict):
+        abilities = {}
+    gender = pick_random_gender(name.lower())
+    numeric_abilities = {k: v for k, v in abilities.items() if k.isdigit()}
+    # Check if there are numeric abilities
+    if numeric_abilities:
+        # Convert the filtered abilities dictionary values to a list
+        abilities_list = list(numeric_abilities.values())
+        # Select a random ability from the list
+        ability = random.choice(abilities_list)
+    else:
+        # Set to "No Ability" if there are no numeric abilities
+        ability = "No Ability"
+    type = search_pokedex(name, "types")
+    if not isinstance(type, list):
+        type = []
+    growth_rate = get_growth_rate(id)
+    base_experience = search_pokedex(name.lower(), "actual_id")
+    level = 5
+    attacks = get_random_moves_for_pokemon(name, level)
+    #stats["xp"] = 0
     ev = {
         "hp": 0,
         "atk": 0,
@@ -126,28 +216,50 @@ def create_caught_pokemon(enemy_pokemon, nickname):
         "spd": 0,
         "spe": 0
     }
+    iv = {
+        "hp": random.randint(0, 31),
+        "atk": random.randint(0, 31),
+        "def": random.randint(0, 31),
+        "spa": random.randint(0, 31),
+        "spd": random.randint(0, 31),
+        "spe": random.randint(0, 31)
+    }
+    stats["xp"] = 0
     caught_pokemon = {
-        "name": enemy_pokemon.name.capitalize(),
-        "nickname": nickname,
-        "level": enemy_pokemon.level,
-        "gender": enemy_pokemon.gender,
-        "id": enemy_pokemon.id,
-        "ability": enemy_pokemon.ability,
-        "type": enemy_pokemon.type,
-        "stats": enemy_pokemon.stats,
-        "ev": enemy_pokemon.ev,
-        "iv": enemy_pokemon.iv,
-        "attacks": enemy_pokemon.attacks,
-        "base_experience": enemy_pokemon.base_experience,
-        "current_hp": enemy_pokemon.calculate_max_hp(),
-        "growth_rate": enemy_pokemon.growth_rate,
+        "name": name,
+        "nickname": name,
+        "gender": gender,
+        "level": level,
+        "id": id,
+        "ability": ability,
+        "type": type,
+        # Keep legacy "stats" key AND add canonical "base_stats" so both
+        # dict-shape readers (caught vs to_dict) work.
+        "stats": stats,
+        "base_stats": stats,
+        "ev": ev,
+        "iv": iv,
+        "attacks": attacks,
+        "base_experience": base_experience,
+        "current_hp": calculate_hp(safe_int(stats.get("hp", 0)), level, ev, iv),
+        "growth_rate": growth_rate,
         "friendship": 0,
         "pokemon_defeated": 0,
+        "xp": 0,
         "everstone": False,
-        "shiny": enemy_pokemon.shiny,
+        "shiny": shiny_chance(),
         "captured_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "individual_id": str(uuid.uuid4()),
         "mega": False,
-        "special-form": None,
+        "special_form": None,
+        "tier": "Fossil",
+        "nature": "serious",
+        "held_item": None,
+        "is_favorite": False,
     }
-    return caught_pokemon
+    # Save to database
+    db = services.db
+    db.save_pokemon(caught_pokemon)
+
+from .learnset_retrieval import get_levelup_move_for_pokemon  # noqa: F401,E303 — re-export for backwards compat
+from .learnset_retrieval import get_evolution_moves_for_pokemon  # noqa: F401,E303 — re-export for backwards compat
