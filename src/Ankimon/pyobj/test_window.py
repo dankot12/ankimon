@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 
 from ..utils import get_item_sprite_path, random_item, load_custom_font, play_effect_sound
 
+from PyQt6.QtCore import QEvent
 from . import move_bar
 from .move_bar import MoveBar
 from .battle_animation import Animator, build_frames, draw_effects
@@ -1245,6 +1246,24 @@ class TestWindow(QWidget):
     def _show_move_bar(self):
         self.move_bar.refresh()
         self.move_bar.show()
+        # Once the new scene is in, grow the window if the bar would be cut off.
+        QTimer.singleShot(0, self._fit_move_bar)
+
+    def _fit_move_bar(self):
+        try:
+            needed = self.layout().sizeHint().height()
+            if self.move_bar.isVisible() and self.height() < needed:
+                self.resize(self.width(), needed)
+        except RuntimeError:  # window deleted meanwhile
+            pass
+
+    def event(self, event):
+        # This is a tool window, so Anki's own shortcuts (1-4 answer cards)
+        # would take these keys first. Claim the ones the move bar uses.
+        if event.type() == QEvent.Type.ShortcutOverride and move_bar.wants_key(event):
+            event.accept()
+            return True
+        return super().event(event)
 
     def keyPressEvent(self, event):
         if not move_bar.handle_key(event):

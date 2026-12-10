@@ -41,7 +41,7 @@ class MoveBar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         grid = QGridLayout(self)
-        grid.setContentsMargins(6, 4, 6, 6)
+        grid.setContentsMargins(6, 4, 6, 10)
         self.buttons = []
         for i in range(4):
             button = self._button(lambda _=False, index=i: choose_move(index))
@@ -144,18 +144,34 @@ def show_move_info():
     box.exec()
 
 
+_LETTER_KEYS = (Qt.Key.Key_X, Qt.Key.Key_Y, Qt.Key.Key_A, Qt.Key.Key_B)
+_NUMBER_KEYS = (Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3, Qt.Key.Key_4)
+_CHORDS = (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+           | Qt.KeyboardModifier.MetaModifier)
+
+
+def _is_help_key(event):
+    return (event.key() == Qt.Key.Key_H
+            and bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+
+
+def wants_key(event):
+    """Is this a key the Ankimon window uses itself?"""
+    if event.modifiers() & _CHORDS:
+        return False  # Ctrl/Cmd shortcuts still belong to Anki
+    return _is_help_key(event) or event.key() in _LETTER_KEYS + _NUMBER_KEYS
+
+
 def handle_key(event):
     """Keys in the Ankimon window: 1-4 or X/Y/A/B pick a move, Shift+H explains."""
-    key = event.key()
-    if key == Qt.Key.Key_H and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+    if not wants_key(event):
+        return False
+    if _is_help_key(event):
         show_move_info()
         return True
-    letters = (Qt.Key.Key_X, Qt.Key.Key_Y, Qt.Key.Key_A, Qt.Key.Key_B)
-    numbers = (Qt.Key.Key_1, Qt.Key.Key_2, Qt.Key.Key_3, Qt.Key.Key_4)
-    for keys in (letters, numbers):
-        if key in keys:
-            return choose_move(keys.index(key))
-    return False
+    key = event.key()
+    keys = _LETTER_KEYS if key in _LETTER_KEYS else _NUMBER_KEYS
+    return choose_move(keys.index(key))
 
 
 def add_reviewer_shortcuts(state, shortcuts):
