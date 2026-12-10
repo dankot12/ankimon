@@ -1702,7 +1702,7 @@ def recovery_tick():
             tooltipWithColour(f"{', '.join(names)} recovered and can fight again!", "#6A4DAC")
 
 
-def revive_with_item(pokemon_data, parent=None):
+def revive_with_item(pokemon_data, parent=None, preferred=None):
     """Pick an item from the bag to shorten a resting Pokemon's wait."""
     pid = pokemon_data.get("individual_id")
     name = pokemon_data.get("name", "Pokemon").capitalize()
@@ -1719,6 +1719,7 @@ def revive_with_item(pokemon_data, parent=None):
     if not usable:
         showInfo(f"You have no berries, potions or revives. {name} will be ready in {resting[pid]} cards.")
         return False
+    usable.sort(key=lambda i: i["item"] != preferred)  # the item you clicked comes first
     labels = []
     for i in usable:
         value = recovery.item_value(i["item"])
@@ -2237,7 +2238,8 @@ def on_review_card(*args):
             cry_counter = 0
             play_sound()
         if main_pokemon.hp < 1:
-            msg = translator.translate("pokemon_fainted", enemy_pokemon_name=enemy_pokemon.name.capitalize(), main_pokemon_name=main_pokemon.name.capitalize())
+            fainted_name = main_pokemon.name.capitalize()  # the message is about your Pokemon
+            msg = translator.translate("pokemon_fainted", enemy_pokemon_name=fainted_name, pokemon_name=fainted_name)
             play_effect_sound("Fainted")
             handle_player_faint(msg)
         class Container(object):
@@ -4473,7 +4475,7 @@ class ItemWindow(QWidget):
         item_name = item_name.lower()
         if item_name in recovery.REVIVES:
             use_item_button = QPushButton("Revive a resting Pokemon")
-            use_item_button.clicked.connect(lambda: self.Revive_Resting())
+            use_item_button.clicked.connect(lambda _=False, item=item_name: self.Revive_Resting(item))
         elif item_name in self.hp_heal_items:
             use_item_button = QPushButton("Heal Mainpokemon")
             hp_heal = self.hp_heal_items[item_name]
@@ -4574,7 +4576,7 @@ class ItemWindow(QWidget):
         self.write_item_file()
         self.renewWidgets()
 
-    def Revive_Resting(self):
+    def Revive_Resting(self, item_name=None):
         resting = recovery.load(recovery_path)
         waiting = [p for p in _my_pokemon() if p.get("individual_id") in resting]
         if not waiting:
@@ -4583,7 +4585,7 @@ class ItemWindow(QWidget):
         labels = [f"{n}. {p['name'].capitalize()} Lv {p['level']} ({resting[p['individual_id']]} cards)"
                   for n, p in enumerate(waiting, 1)]
         choice, ok = QInputDialog.getItem(self, "Revive", "Which Pokemon?", labels, 0, False)
-        if ok and revive_with_item(waiting[labels.index(choice)], self):
+        if ok and revive_with_item(waiting[labels.index(choice)], self, item_name):
             self.renewWidgets()
 
     def Check_Heal_Item(self, prevo_name, heal_points, item_name):
