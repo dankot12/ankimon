@@ -3,6 +3,7 @@ from datetime import datetime
 from ..functions.pokedex_functions import extract_ids_from_file
 from ..utils import random_battle_scene
 from ..services import services
+from ..functions.focus import Focus
 import re
 
 try:
@@ -49,6 +50,8 @@ class AnkimonTracker:
         self.session_time_elapsed = 0
         self.card_time_elapsed = 0
         self.session_time = 0
+
+        self.focus = Focus()  # correct answers in a row power up attacks
 
         # Tracking for multiplier
         self.multiplier = 1
@@ -223,6 +226,7 @@ class AnkimonTracker:
             raise ValueError("Invalid grade type")
 
         self.last_review_grade = grade
+        self.focus.record(grade)
         if grade == "again":
             # Reset streak
             self.card_streak = 0

@@ -28,6 +28,14 @@ Later tours cast rivals from a pool of 25 and shuffle who sits in the Elite Four
 - In a story fight you can use your party of six (your chosen team first, then your highest levels).
 - You are never stuck: if everyone is resting, the closest one gets back up. With only one Pokemon, it recovers instantly.
 
+### Streaks hit harder
+- **3 correct answers in a row:** your next attack is a critical hit.
+- **6 in a row:** your Pokemon attacks twice.
+- Pressing "Again" resets the streak.
+
+### Emerald-style battle animation
+Open the Ankimon window to watch each turn: lunges, move effects, draining HP bars and fainting. Set `battle.animation` to `fast` or `off` if you prefer.
+
 ### Also different
 Sound effects are on by default. Donation links, the rating pop-up and community chat links are gone. Updates come from this repository.
 

@@ -17,6 +17,8 @@ from .functions.battle_functions import (
     process_battle_data,
 )
 from .functions.drawing_utils import tooltipWithColour
+from .functions.pokedex_functions import find_details_move
+from .business import type_compatibility_multiplier
 from .utils import (
     safe_get_random_move,
     play_effect_sound,
@@ -37,6 +39,7 @@ from .functions.hp_recovery import (
     swap_heals,
 )
 from .functions.smart_battle import smart_battle_enabled
+from .functions import focus as focus_rules
 from .functions.smart_move_selection import choose_best_move
 from .functions.condition_evolutions import (
     flush_unsaved_move_uses,
@@ -488,6 +491,7 @@ def on_review_card(*args):
                 )
                 color = {"Status": "#F7DC6F", "Special": "#D2B4DE"}.get(category, color)
 
+            hp_before = {"player": main_pokemon.hp, "enemy": enemy_pokemon.hp}
             results = simulate_battle_with_poke_engine(
                 main_pokemon,
                 enemy_pokemon,
@@ -498,6 +502,31 @@ def on_review_card(*args):
                 review_grade,
                 track_move=tracked_move(main_pokemon.id),
             )
+
+            # A streak of correct answers: critical hit, then a second attack.
+            enemy_damage_taken = focus_rules.damage_to(results[0]["instructions"], "user")
+            player_hits = []
+            if (
+                enemy_active
+                and main_pokemon.hp > 0
+                and not lost_turn_to_swap
+                and not user_forced
+                and user_attack != "splash"
+                and multiplier >= 1
+            ):
+                results, player_hits = focus_rules.apply(
+                    ankimon_tracker_obj.focus,
+                    results,
+                    lambda state, reset: simulate_battle_with_poke_engine(
+                        main_pokemon,
+                        enemy_pokemon,
+                        user_attack,
+                        "splash",
+                        reset,
+                        state,
+                        review_grade,
+                    ),
+                )
 
             battle_info = results[0]
             s.new_state = copy.deepcopy(results[1])
@@ -581,7 +610,30 @@ def on_review_card(*args):
                     + (formatted_battle_log or "")
                 )
 
-            tooltipWithColour(formatted_battle_log, color)
+            if any(hit["critical"] for hit in player_hits):
+                formatted_battle_log = f"Focus! A critical hit!\n{formatted_battle_log or ''}"
+            if len(player_hits) > 1:
+                formatted_battle_log = (
+                    f"{main_pokemon.name.capitalize()} is in the zone and attacks twice!\n"
+                    f"{formatted_battle_log or ''}"
+                )
+
+            animated = _animate_turn(
+                services.test_window,
+                main_pokemon,
+                enemy_pokemon,
+                hp_before,
+                user_attack,
+                enemy_attack,
+                player_hits,
+                true_dmg_from_user_move,
+                enemy_damage_taken,
+                results[0]["instructions"],
+            )
+
+            tooltipWithColour(
+                f"{formatted_battle_log or ''}\n{ankimon_tracker_obj.focus.bar()}", color
+            )
 
             # Observable turn outcome for the agent harness.
             events.emit(
@@ -592,6 +644,8 @@ def on_review_card(*args):
                 enemy_move=enemy_attack,
                 dmg_to_enemy=int(true_dmg_from_user_move),
                 dmg_to_user=int(true_dmg_from_enemy_move),
+                critical=any(hit["critical"] for hit in player_hits),
+                attacks=max(1, len(player_hits)),
                 user_hp=int(main_pokemon.hp),
                 enemy_hp=int(enemy_pokemon.hp),
                 multiplier=multiplier,
@@ -604,14 +658,17 @@ def on_review_card(*args):
                 tooltipWithColour(
                     f" -{true_dmg_from_enemy_move} HP ", "#F06060", x=-200
                 )
-                play_effect_sound(settings_obj, "HurtNormal")
+                if not animated:
+                    play_effect_sound(settings_obj, "HurtNormal")
 
             if true_dmg_from_user_move > 0:
                 reviewer_obj.seconds = settings_obj.compute_special_variable(
                     "animate_time"
                 )
                 tooltipWithColour(f" -{true_dmg_from_user_move} HP ", "#F06060", x=200)
-                if is_review_based_damage_enabled:
+                if animated:
+                    pass
+                elif is_review_based_damage_enabled:
                     if multiplier == 1:
                         play_effect_sound(settings_obj, "HurtNormal")
                     elif multiplier < 1:
@@ -820,6 +877,75 @@ def on_review_card(*args):
         show_warning_with_traceback(
             exception=e, message="An error occurred in reviewer:"
         )
+
+
+def _animate_turn(
+    window,
+    main_pokemon,
+    enemy_pokemon,
+    hp_before,
+    user_attack,
+    enemy_attack,
+    player_hits,
+    damage_to_enemy,
+    damage_to_player,
+    instructions,
+):
+    """Play this turn in the Ankimon window. True if an animation started."""
+    # is_alive first: any other access to a deleted Qt window raises.
+    if window is None or not is_alive(window) or not hasattr(window, "play_turn"):
+        return False
+    try:
+        names = {
+            "player": main_pokemon.name.capitalize(),
+            "enemy": enemy_pokemon.name.capitalize(),
+        }
+
+        def action(who, move_name, damage, defender, critical=False, second=False):
+            move = find_details_move(move_name) or {}
+            move_type = move.get("type", "Normal")
+            effectiveness = type_compatibility_multiplier(move_type, defender.type)
+            return {
+                "who": who,
+                "move": move.get("name", move_name),
+                "type": move_type,
+                "category": move.get("category", "Physical"),
+                "damage": int(damage),
+                "critical": critical,
+                "effectiveness": effectiveness,
+                "second": second,
+            }
+
+        actions = []
+        if user_attack != "splash":
+            hits = player_hits or [{"damage": damage_to_enemy, "critical": False}]
+            for number, hit in enumerate(hits):
+                actions.append(
+                    action("player", user_attack, hit["damage"], enemy_pokemon,
+                           hit["critical"], number > 0)
+                )
+        if enemy_attack != "splash":
+            enemy_action = action("enemy", enemy_attack, damage_to_player, main_pokemon)
+            # Whoever the engine damaged first moved first.
+            sides = [i[1] for i in instructions if i[0] == "damage"]
+            enemy_first = bool(sides) and sides[0] == "user"
+            actions.insert(0 if enemy_first else len(actions), enemy_action)
+        if not actions:
+            return False
+        turn = dict(
+            names,
+            hp=hp_before,
+            final_hp={
+                "player": max(0, int(main_pokemon.hp)),
+                "enemy": max(0, int(enemy_pokemon.hp)),
+            },
+            actions=actions,
+        )
+        # Copies: the faint handlers replace these Pokemon before it finishes.
+        return bool(window.play_turn(turn, (copy.copy(main_pokemon), copy.copy(enemy_pokemon))))
+    except Exception as e:  # an animation must never break a battle
+        print(f"[Ankimon] Animation skipped: {e}")
+        return False
 
 
 class _MoveUseOffer(NamedTuple):

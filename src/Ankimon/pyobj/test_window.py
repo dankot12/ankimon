@@ -30,7 +30,9 @@ from PyQt6.QtWidgets import (
     QLineEdit,
 )
 
-from ..utils import get_item_sprite_path, random_item, load_custom_font
+from ..utils import get_item_sprite_path, random_item, load_custom_font, play_effect_sound
+
+from .battle_animation import Animator, build_frames, draw_effects
 
 from ..functions.drawing_utils import draw_gender_symbols, draw_stat_boosts
 
@@ -123,6 +125,10 @@ class TestWindow(QWidget):
         # Per-window render caches — see _cached_pixmap()/_scaled_sprite().
         self._pixmap_cache = {}
         self._sprite_cache = {}
+
+        self.animator = Animator(
+            self, lambda name: play_effect_sound(self.settings_obj, name)
+        )
 
         self.init_ui()
         # self.update()
@@ -785,6 +791,11 @@ class TestWindow(QWidget):
         main_hp, main_max_hp = self._safe_hp_pair(
             self.main_pokemon.hp, self.main_pokemon.max_hp
         )
+        # While a turn is animating, the frame decides the HP and the poses.
+        frame = self.animator.frame
+        if frame:
+            enemy_hp = max(0, int(frame["hp"]["enemy"]))
+            main_hp = max(0, int(frame["hp"]["player"]))
 
         painter = self.draw_hp_bar(
             118, 76, 8, 116, enemy_hp, enemy_max_hp, painter
@@ -807,16 +818,24 @@ class TestWindow(QWidget):
         # frame, since the dialog box (and thus the available space) no
         # longer changes turn to turn. Tipped on its side when fainted (hp
         # <= 0) rather than just standing there under an empty HP bar.
-        self._draw_pokemon_sprite(
-            painter, pixmap,
-            (410 - wpkmn_width) + self._enemy_shake_offset[0], (170 - wpkmn_height) + self._enemy_shake_offset[1],
-            new_width, new_height, enemy_hp <= 0, tip_direction=1,
-        )
-        self._draw_pokemon_sprite(
-            painter, pixmap2,
-            (144 - mpkmn_width) + self._main_shake_offset[0], (275 - mpkmn_height) + self._main_shake_offset[1],
-            new_width2, new_height2, main_hp <= 0, tip_direction=-1,
-        )
+        for side, art, x, y, w, h, hp, tip, shake in (
+            ("enemy", pixmap, 410 - wpkmn_width, 170 - wpkmn_height,
+             new_width, new_height, enemy_hp, 1, self._enemy_shake_offset),
+            ("player", pixmap2, 144 - mpkmn_width, 275 - mpkmn_height,
+             new_width2, new_height2, main_hp, -1, self._main_shake_offset),
+        ):
+            left = int(x + (frame.get(f"{side}_dx", 0) if frame else shake[0]))
+            top = int(y + (frame.get(f"{side}_dy", 0) if frame else shake[1]))
+            painter.save()
+            if frame:
+                painter.setOpacity(max(0.0, min(1.0, frame.get(f"{side}_op", 1.0))))
+            # An animated faint slides away; a still picture tips the sprite over.
+            self._draw_pokemon_sprite(
+                painter, art, left, top, w, h, hp <= 0 and not frame, tip_direction=tip
+            )
+            painter.restore()
+            if frame:
+                draw_effects(painter, frame, side, left + w // 2, top + h // 2)
 
         experience = int(
             find_experience_for_level(
@@ -1181,6 +1200,26 @@ class TestWindow(QWidget):
 
         return pkmnimage_label, kill_button, catch_button, nickname_input
 
+    def play_turn(self, turn, actors):
+        """Animate one battle turn. Returns False if animations can't run now."""
+        mode = str(self.settings_obj.get("battle.animation") or "normal").lower()
+        if mode == "off" or not self.isVisible() or self.current_view != "battle":
+            return False
+        self._cancel_shakes()
+        self.animator.start(build_frames(turn), actors, mode)
+        return self.animator.active
+
+    def paint_animation_frame(self):
+        """Paint the battle scene as the animator's current frame."""
+        live = (self.main_pokemon, self.enemy_pokemon, self.last_message_text)
+        try:
+            self.main_pokemon, self.enemy_pokemon = self.animator.actors
+            self.last_message_text = self.animator.frame.get("text", "")
+            self.main_label.setPixmap(self.pokemon_display_battle().pixmap())
+            self.button_widget.hide()
+        finally:
+            self.main_pokemon, self.enemy_pokemon, self.last_message_text = live
+
     def display_first_encounter(self):
         # A fresh encounter replaces both sprites, so any shake still stepping
         # belongs to the fight that just ended — it must not follow the new
@@ -1191,6 +1230,13 @@ class TestWindow(QWidget):
         # render is never dropped as a same-view repeat of the PREVIOUS
         # encounter's last render (which could land inside the 50 ms window).
         self._last_display_time = 0
+        if self.animator.active:
+            self.current_view = "battle"
+            self.animator.defer("encounter", self._paint_first_encounter)
+            return
+        self._paint_first_encounter()
+
+    def _paint_first_encounter(self):
         new_label = self.pokemon_display_first_encounter()
         self.main_label.setPixmap(new_label.pixmap())
         self.button_widget.hide()
@@ -1220,6 +1266,10 @@ class TestWindow(QWidget):
         # last one (a shake step, a duplicate reviewer hook, an add-on reload).
         if message_text is not None:
             self.last_message_text = message_text
+
+        if self.animator.active:
+            self.animator.defer("battle", self.force_display_battle)
+            return
 
         # Debounce: prevent flicker from duplicate hooks (especially during reloads)
         if self._same_view_debounced("battle"):
@@ -1395,7 +1445,16 @@ class TestWindow(QWidget):
         # back, so retire the chain here.
         self._cancel_shakes()
 
-        img_label, kill_btn, catch_btn, nick_input = self.pokemon_display_dead_pokemon()
+        if self.animator.active:
+            self.current_view = "death"
+            # Copy now: the screen must describe the Pokemon that just fainted.
+            screen = self.pokemon_display_dead_pokemon()
+            self.animator.defer("death", lambda: self._paint_death(screen))
+            return
+        self._paint_death(self.pokemon_display_dead_pokemon())
+
+    def _paint_death(self, screen):
+        img_label, kill_btn, catch_btn, nick_input = screen
 
         # Update the image
         self.main_label.setPixmap(img_label.pixmap())
@@ -1437,6 +1496,7 @@ class TestWindow(QWidget):
         # keeps calling force_display_battle() on a window the player just shut
         # — and leaves the offsets frozen for the next time it is reopened.
         self._cancel_shakes()
+        self.animator.finish()
         self.pkmn_window = False
 
     def _reset_window_title(self, callback_func=None):

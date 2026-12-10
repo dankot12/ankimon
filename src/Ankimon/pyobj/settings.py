@@ -28,6 +28,7 @@ DEFAULT_CONFIG = {
     "battle.review_based_damage": True,
     "battle.ignore_learning_cards": False,
     "battle.heal_on_swap": False,
+    "battle.animation": "normal",
     "battle.hp_regeneration": True,
     "evolution.friendship_time_enabled": True,
     "evolution.count_missed_move_uses": False,
