@@ -1,3 +1,3 @@
-module github.com/Unlucky-Life/ankimon/raid-server
+module github.com/dankot12/ankimon/raid-server
 
 go 1.22

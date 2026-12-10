@@ -203,7 +203,7 @@ class HelpWindow(QDialog):
             if online_connectivity != False:
                 # URL of the file on GitHub
                 help_local_file_path = addon_dir / "HelpInfos.html"
-                help_github_url = "https://raw.githubusercontent.com/Unlucky-Life/ankimon/main/src/Ankimon/HelpInfos.html"
+                help_github_url = "https://raw.githubusercontent.com/dankot12/ankimon/main/src/Ankimon/HelpInfos.html"
                 # Path to the local file
                 local_content = read_local_file(help_local_file_path)
                 # Read content from GitHub

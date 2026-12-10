@@ -197,14 +197,6 @@ def create_menu_actions(
     gen_chart_button.triggered.connect(gen_id_chart.show_gen_chart)
     help_menu.addAction(gen_chart_button)
 
-    # Button: Join Discord
-    join_discord_button = QAction(
-        mw.translator.translate("join_discord_button"), mw
-    )
-    join_discord_button.setMenuRole(QAction.MenuRole.NoRole)
-    join_discord_button.triggered.connect(join_discord_url)
-    help_menu.addAction(join_discord_button)
-
     # Button: Open Ankimon Leaderboard
     leaderboard_button = QAction(
         "Ankimon Leaderboard", mw
@@ -277,14 +269,6 @@ def create_menu_actions(
     report_bug_button.setMenuRole(QAction.MenuRole.NoRole)
     report_bug_button.triggered.connect(report_bug)
     help_menu.addAction(report_bug_button)
-
-    # Button: Rate addon
-    rate_button = QAction(
-        mw.translator.translate("rate_this_button"), mw
-    )
-    rate_button.setMenuRole(QAction.MenuRole.NoRole)
-    rate_button.triggered.connect(rate_addon_url)
-    mw.pokemenu.addAction(rate_button)
 
     # Button: Show version dialog
     version_button = QAction(
