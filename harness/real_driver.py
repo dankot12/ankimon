@@ -24,6 +24,11 @@ class RealDriver:
     """Drives the genuine add-on (real Qt windows) by firing real Anki hooks."""
 
     def __init__(self, settings_overrides=None, first_encounter=True, **kw):
+        # Same default as the headless driver: probes expect every move to land.
+        settings_overrides = {
+            "battle.flashcard_rules": False,
+            **(settings_overrides or {}),
+        }
         self.env = start_real_session(settings_overrides=settings_overrides, **kw)
         self.services = self.env.services
         self.events = self.env.events
@@ -32,6 +37,7 @@ class RealDriver:
 
         import Ankimon.functions.encounter_functions as ef
         import Ankimon.reviewer_ui as rui
+
         self._ef = ef
         self._rui = rui
 
@@ -44,8 +50,10 @@ class RealDriver:
             # sprites, so the real startup skips its own first-encounter step).
             with quiet():
                 ef.new_pokemon(
-                    self.services.enemy_pokemon, self.services.test_window,
-                    self.services.tracker, self.services.reviewer,
+                    self.services.enemy_pokemon,
+                    self.services.test_window,
+                    self.services.tracker,
+                    self.services.reviewer,
                 )
 
     # --- internals ---------------------------------------------------------
@@ -53,7 +61,9 @@ class RealDriver:
     def _reviewer_card(self):
         card = SimpleNamespace(id=1, time_taken=lambda: 1500)
         reviewer = SimpleNamespace(
-            mw=self.aqt.mw, web=self.aqt.mw.reviewer.web, card=card,
+            mw=self.aqt.mw,
+            web=self.aqt.mw.reviewer.web,
+            card=card,
         )
         return reviewer, card
 
@@ -96,13 +106,17 @@ class RealDriver:
     def advance_time(self, days=0, hours=0, minutes=0, seconds=0):
         """Fast-forward the controllable clock (create with clock_start=datetime(...))."""
         from .clock import advance, is_installed, now
+
         if not is_installed():
-            return {"error": "clock not installed; create the RealDriver with clock_start=datetime(...)"}
+            return {
+                "error": "clock not installed; create the RealDriver with clock_start=datetime(...)"
+            }
         advance(days=days, hours=hours, minutes=minutes, seconds=seconds)
         return {"ok": True, "now": str(now())}
 
     def time_of_day(self):
         from Ankimon.functions.pokedex_functions import get_time_of_day
+
         return get_time_of_day()
 
     # --- observation -------------------------------------------------------
