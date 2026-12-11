@@ -1,0 +1,87 @@
+name: Sync from upstream
+
+# Once a day, merge h0tp-ftw/ankimon's main into this fork's main.
+# main is only updated if the merge is clean and the tests pass; otherwise the
+# run fails (GitHub sends an email) and main is left as it was.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream
+
+jobs:
+  merge-and-test:
+    name: Merge upstream and test
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge upstream main
+        id: merge
+        run: |
+          git config user.name dankot12
+          git config user.email 22900591+dankot12@users.noreply.github.com
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          bash scripts/sync_upstream.sh
+      - uses: actions/setup-python@v5
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git submodule update --init --recursive
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            xvfb libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 \
+            libxcb-cursor0 x11-utils libegl1 libpulse0 libnss3 libasound2t64 libva2 libva-drm2
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Game checks
+        if: steps.merge.outputs.changed == 'true'
+        run: python3 harness/check.py
+      - name: Tests
+        if: steps.merge.outputs.changed == 'true'
+        run: xvfb-run -a env QT_QPA_PLATFORM=offscreen PYTHONPATH="$PWD:$PWD/src" pytest tests/
+      - name: Save the tested merge
+        if: steps.merge.outputs.changed == 'true'
+        run: git bundle create "$RUNNER_TEMP/merge.bundle" HEAD "^$base"
+      - uses: actions/upload-artifact@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          name: merge
+          path: ${{ runner.temp }}/merge.bundle
+          retention-days: 1
+
+  # A separate job, so upstream code never runs with permission to write.
+  push:
+    name: Update main
+    needs: merge-and-test
+    if: needs.merge-and-test.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: merge
+          path: ${{ runner.temp }}
+      - name: Push the tested merge
+        run: |
+          git fetch "$RUNNER_TEMP/merge.bundle" HEAD
+          git push origin FETCH_HEAD:main
